@@ -98,7 +98,7 @@ public class SecurityConfig {
                 // CORS 설정 적용
                 .cors(Customizer.withDefaults())
 
-                // Authorization 헤더 기반 Access Token 구성을 적용
+                // CSRF 토큰 대신 쿠키 SameSite 속성 + CORS의 Origin 검사로 막음
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -127,9 +127,10 @@ public class SecurityConfig {
                         .requestMatchers("/error")
                         .permitAll()
 
-                        .requestMatchers(HttpMethod.POST, // 로그인,회원가입만 토큰없이 가능
+                        .requestMatchers(HttpMethod.POST, // 로그인,회원가입, 로그아웃만 토큰없이 가능
                             "/login_member",
                                         "/login_admin",
+                                        "/logout_admin",
                                         "/post_member")
                         .permitAll()
 
@@ -223,6 +224,8 @@ public class SecurityConfig {
                 List.of(
                         "Authorization",
                         "Content-Type"));
+
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
