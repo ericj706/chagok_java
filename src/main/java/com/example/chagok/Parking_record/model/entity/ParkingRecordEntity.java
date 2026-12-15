@@ -63,6 +63,19 @@ public class ParkingRecordEntity extends BaseTime {
     @Column(name = "status_changed_at")
     private LocalDateTime statusChangedAt;
 
+    // 최종 주차 요금 (출차 때 확정, 주차 중이면 NULL)
+    @Column(name = "fee_amount")
+    private Integer feeAmount;
+
+    // 정산 상태 (기존 데이터는 NULL → getPaymentState()가 UNPAID로 돌려줌)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_state", length = 20)
+    private PaymentState paymentState;
+
+    public PaymentState getPaymentState() {
+        return paymentState == null ? PaymentState.UNPAID : paymentState;
+    }
+
     public void setStatus(RecordStatus status) {
         if (this.status != status) {
             this.statusChangedAt = LocalDateTime.now(ZoneId.of("Asia/Seoul"));

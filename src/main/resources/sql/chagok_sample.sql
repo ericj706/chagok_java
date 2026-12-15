@@ -120,7 +120,9 @@ INSERT INTO vehicle (vehicle_id, plate_number, vehicle_size, vehicle_type, updat
     (27, '38서 5354', '대', 'NORMAL', '2026-11-20 09:00:00', NULL),
     (28, '39아 5427', '소', 'NORMAL', '2026-11-20 09:00:00', NULL),
     (29, '40자 5500', '중', 'EV', '2026-11-20 09:00:00', NULL),
-    (30, '41하 5573', '대', 'NORMAL', '2026-11-20 09:00:00', NULL);
+    (30, '41하 5573', '대', 'NORMAL', '2026-11-20 09:00:00', NULL),
+    (31, '34바 5678', '중', 'NORMAL', '2026-11-20 09:00:00', NULL),
+    (32, '78나 9012', '소', 'NORMAL', '2026-11-20 09:00:00', NULL);
 
 -- Member (16 rows)
 INSERT INTO member (member_id, login_id, password, name, phone, grade, status, updated_at) VALUES
@@ -166,7 +168,9 @@ INSERT INTO register (register_id, vehicle_id, member_id, registered_at) VALUES
     (21, 21, 6, '2026-11-22 15:30:00'),
     (22, 22, 7, '2026-11-22 15:30:00'),
     (23, 23, 8, '2026-11-22 15:30:00'),
-    (24, 2, 2, '2026-11-24 10:00:00');
+    (24, 2, 2, '2026-11-24 10:00:00'),
+    (25, 31, 3, '2026-11-24 10:00:00'),
+    (26, 32, 4, '2026-11-24 10:00:00');
 
 -- Parking_record (63 rows)
 INSERT INTO parking_record (record_id, branch_id, seat_id, vehicle_id, entry_time, exit_time, status, updated_at) VALUES
@@ -241,6 +245,12 @@ INSERT INTO admin (admin_id, branch_id, name, login_id, password, updated_at) VA
     (3, 2, '김이박', 'admin03', '$2a$10$S.eqw2.jlqXeT8dlUIxAXeQLGOLIM8eev2426L5zFsDfbSX8BYdIy', '2026-11-20 09:00:00'),
     (4, 3, '손지수', 'admin04', '$2a$10$S.eqw2.jlqXeT8dlUIxAXeQLGOLIM8eev2426L5zFsDfbSX8BYdIy', '2026-11-20 09:00:00');
 
+-- Fee_policy (3 rows) 지점별 요금: 회차 30분 무료, 10분당 1000원, 하루 최대 30000원, 결제 후 15분 유예, 회원 60분·VIP 120분 무료
+INSERT INTO fee_policy (policy_id, branch_id, grace_free_minutes, unit_minutes, unit_price, daily_max, exit_grace_minutes, member_free_minutes, vip_free_minutes, updated_at) VALUES
+    (1, 1, 30, 10, 1000, 30000, 15, 60, 120, '2026-11-20 09:00:00'),
+    (2, 2, 30, 10, 1000, 30000, 15, 60, 120, '2026-11-20 09:00:00'),
+    (3, 3, 30, 10, 1000, 30000, 15, 60, 120, '2026-11-20 09:00:00');
+
 -- 샘플에 사용한 ID 다음부터 자동 생성되도록 시퀀스 동기화
 SELECT setval(pg_get_serial_sequence('branch', 'branch_id'), COALESCE(MAX(branch_id), 0) + 1, false) FROM branch;
 SELECT setval(pg_get_serial_sequence('parking_floor', 'floor_id'), COALESCE(MAX(floor_id), 0) + 1, false) FROM parking_floor;
@@ -251,5 +261,6 @@ SELECT setval(pg_get_serial_sequence('member', 'member_id'), COALESCE(MAX(member
 SELECT setval(pg_get_serial_sequence('register', 'register_id'), COALESCE(MAX(register_id), 0) + 1, false) FROM register;
 SELECT setval(pg_get_serial_sequence('parking_record', 'record_id'), COALESCE(MAX(record_id), 0) + 1, false) FROM parking_record;
 SELECT setval(pg_get_serial_sequence('admin', 'admin_id'), COALESCE(MAX(admin_id), 0) + 1, false) FROM admin;
+SELECT setval(pg_get_serial_sequence('fee_policy', 'policy_id'), COALESCE(MAX(policy_id), 0) + 1, false) FROM fee_policy;
 
 COMMIT;
