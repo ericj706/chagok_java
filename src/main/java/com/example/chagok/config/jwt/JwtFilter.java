@@ -69,9 +69,9 @@ public class JwtFilter extends OncePerRequestFilter {
         // 토큰 사용자 확인, 사용자 등록
         try {
             // 3~4. 토큰 문자열 꺼내기 (헤더가 있으면 헤더 먼저)
-                String token = authorization != null
-                        ? getBearerToken(authorization)
-                        : cookie.getValue();
+            String token = authorization != null
+                ? getBearerToken(authorization)
+                : cookie.getValue();
 
             // 5. 토큰을 한 번 검증하고 로그인 사용자 정보를 가져옵니다.
             LoginUser loginUser = jwtProvider.getLoginUser(token);
