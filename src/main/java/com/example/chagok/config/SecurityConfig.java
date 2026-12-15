@@ -165,6 +165,10 @@ public class SecurityConfig {
 
                                 "/api/plate/entry",
                                 "/api/plate/exit",
+                                "/api/vehicle-match/analyze",
+                                "/api/vehicle-match/analyze/stream",
+                                "/api/vehicle-match/*/scan",
+                                "/api/vehicle-match/*/parking",
                                 "/post_record",
                                 "/get_violationRecords",
                                 "/patch_record")
