@@ -32,11 +32,11 @@ public class AuthController {
     
     // 관리자 로그인(성공 시 200 + 토큰을 HttpOnly 쿠키로도 전달)
     @PostMapping("/login_admin")
-    public ResponseEntity<LoginResponse> loginAdmin(@RequestBody LoginRequest request) {
+    public ResponseEntity<LoginUser> loginAdmin(@RequestBody LoginRequest request) {
         LoginResponse login = authService.loginAdmin(request);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, authCookie.create(login.token()).toString())
-                .body(login);
+                .body(new LoginUser(login.id(), login.role()));
     }
 
     // 관리자 로그아웃(쿠키 삭제, 성공 시 204)
