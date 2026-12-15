@@ -1,5 +1,6 @@
 package com.example.chagok.Parking_record.model.dto;
 
+import com.example.chagok.Parking_record.model.entity.PaymentState;
 import java.time.LocalDateTime;
 
 import com.example.chagok.Parking_record.model.entity.ParkingRecordEntity;
@@ -47,6 +48,10 @@ public class ParkingRecordDto {
     // 응답 전용: 요청으로 보낸 시각은 저장하지 않습니다.
     private LocalDateTime statusChangedAt;
 
+    // 응답 전용: 정산 (출차 때 확정) - 최종 요금, UNPAID / PAID / FREE
+    private Integer feeAmount;
+    private PaymentState paymentState;
+
     public ParkingRecordEntity dtoToEntity(BranchEntity branch, SeatEntity seat, VehicleEntity vehicle){
         return ParkingRecordEntity.builder()
                                     .recordId(this.recordId)
@@ -71,6 +76,9 @@ public class ParkingRecordDto {
                                     .status(entity.getStatus())
                                     .updatedAt(entity.getUpdatedAt())
                                     .statusChangedAt(entity.getStatusChangedAt())
+                                    .feeAmount(entity.getFeeAmount())
+                                    // 정산 기능 전에 출차한 기록은 요금이 없음(NULL) → 정산 상태도 비움 (화면에 칩 안 붙음)
+                                    .paymentState(entity.getFeeAmount() == null ? null : entity.getPaymentState())
                                     .build();
     }
 }

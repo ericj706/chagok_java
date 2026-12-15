@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import com.example.chagok.payment.service.PaymentService;
 import com.example.chagok.register.model.entity.RegisterEntity;
 
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,7 @@ public class ParkingRecordService {
     private final AccessChecker accessChecker;
     private final RegisterRepository registerRepository;
     private final NotificationService notificationService;
+    private final PaymentService paymentService; // 출차 때 정산 확인
 
     // 30. 주차기록 추가 (입차)
     @Transactional
@@ -274,9 +276,10 @@ public class ParkingRecordService {
             return new PlateSaveResult(order, plate, "입차 기록 없음", null);
         }
         ParkingRecordEntity record = open.get(0);
+        String settle = paymentService.settleOnExit(record, now); // 정산 확인 (출차 시각 기준)
         record.setExitTime(now);
         record.setStatus(RecordStatus.EXITED);
-        return new PlateSaveResult(order, plate, "출차 처리", record.getRecordId());
+        return new PlateSaveResult(order, plate, settle, record.getRecordId());
     }
 
 }

@@ -171,7 +171,9 @@ public class SecurityConfig {
                                 "/api/vehicle-match/*/parking",
                                 "/post_record",
                                 "/get_violationRecords",
-                                "/patch_record")
+                                "/patch_record",
+
+                                "/get_paymentAll")
                         .hasRole("ADMIN")   // 관리자 권한
                         .anyRequest().authenticated()) // 그 외 API
 
