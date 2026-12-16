@@ -35,8 +35,8 @@ public class WeeklyStatsService {
         // [1] 기간: 이번 주 월요일 00:00 ~ 지금, 지난주도 같은 길이만큼
         LocalDateTime to = LocalDateTime.now(ZoneId.of("Asia/Seoul")).truncatedTo(ChronoUnit.SECONDS);
         LocalDateTime from = to.toLocalDate().with(DayOfWeek.MONDAY).atStartOfDay(); // .with(DayOfWeek.MONDAY) -> 그 주의 월요일로 이동
-        LocalDateTime lastFrom = from.minusWeeks(1); // 지난 주 같은 요일, 시각(공평한 비교를 위한 시작점 지정)
-        LocalDateTime lastTo = to.minusWeeks(1);
+        LocalDateTime lastFrom = from.minusWeeks(1); // 지난 주 월요일 00:00
+        LocalDateTime lastTo = to.minusWeeks(1);     // 지난 주 같은 요일, 시각(공평한 비교를 위한 시작점 지정)
 
         // [2] 입차·출차 수를 이번 주와 지난주로 비교
         Compare entries = Compare.of(
