@@ -2,106 +2,100 @@
 
 # 차곡 · CHAGOK
 
-### 영상 분석과 실시간 알림을 결합한 주차장 통합 관리 시스템
+**객체 탐지 기반 주차장 통합 관리 서비스**
 
-입출차 기록과 주차 현황을 연결하는 **관리자 웹 · 고객 앱 서비스**
+<img src="https://img.shields.io/badge/Java-21-437291?style=flat-square" alt="Java 21">
+<img src="https://img.shields.io/badge/Spring_Boot-4.2.0-6DB33F?style=flat-square&amp;logo=springboot&amp;logoColor=white" alt="Spring Boot 4.2.0">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL">
 
-<img src="https://img.shields.io/badge/Java-21-437291?style=flat-square" alt="Java 21" />
-<img src="https://img.shields.io/badge/Spring_Boot-4.2.0-6DB33F?style=flat-square&amp;logo=springboot&amp;logoColor=white" alt="Spring Boot 4.2.0" />
-<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL" />
-<img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python" />
-<img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&amp;logo=fastapi&amp;logoColor=white" alt="FastAPI" />
-<img src="https://img.shields.io/badge/ONNX-005CED?style=flat-square&amp;logo=onnx&amp;logoColor=white" alt="ONNX" />
-
-[소개](#프로젝트-소개) · [기획 배경](#기획-배경과-문제-정의) · [주요 기능](#주요-기능) · [아키텍처](#서비스-아키텍처) · [기술 스택](#기술-스택) · [로컬 실행](#로컬-실행)
+[구현 화면](#구현-화면) · [주요 기능](#주요-기능) · [서비스 아키텍처](#서비스-아키텍처) · [관련 저장소](#관련-저장소) · [로컬 실행](#로컬-실행)
 
 </div>
 
----
-
 ## 프로젝트 소개
 
-**차곡(CHAGOK)**은 영상에서 차량·번호판·주차면을 분석하고 지점별 주차 정보와 연결하는 통합 관리 프로젝트입니다. 관리자는 웹에서 입출차·빈자리·확인 필요 기록을 관리하고, 고객은 앱에서 차량을 등록하고 주차 현황을 확인합니다.
+**차곡(CHAGOK)**은 영상에서 차량·번호판·주차면 정보를 찾아 입출차 기록과 주차 현황을 연결하는 서비스입니다. 관리자는 웹에서 지점별 점유 상태와 확인 필요 기록을 살펴보고, 고객은 앱에서 빈자리와 등록 차량의 주차 위치를 확인합니다.
 
-> 이 저장소는 **Spring Boot 백엔드**입니다. React 관리자 웹, Flutter 고객 앱, Python FastAPI 분석 서버와 연동하며, 준비한 영상·이미지를 활용해 서비스 흐름을 시연합니다. 현재 개발 진행 중입니다.
+이 저장소는 **Spring Boot 백엔드**입니다. 회원·관리자 인증, 차량과 주차면 관리, 입출차 기록, 결제와 관리자 알림을 담당합니다.
 
-## 기획 배경과 문제 정의
+## 구현 화면
 
-운전자는 빈자리와 전용 주차면의 이용 조건을 확인하기 위해 이동하고, 관리자는 영상과 입출차 내역을 반복해서 살펴야 합니다. 차곡은 이 정보를 연결해 **주차 탐색과 운영 관리의 불편을 줄이는 것**을 목표로 합니다.
+| 관리자 웹 | 고객 앱 |
+| :---: | :---: |
+| <br><br><!-- 관리자 웹 화면 삽입 위치 --><br><br> | <br><br><!-- 고객 앱 화면 삽입 위치 --><br><br> |
+| 지점·층별 점유 현황 · 입출차 관제 | 주차 지도 · 내 차 찾기 |
 
-| 문제 | 구현 방향 |
+## 관련 저장소
+
+| 저장소 | 역할 |
 | --- | --- |
-| 빈자리의 위치와 상태를 파악하기 어려움 | 지점·층·구역·주차면별 상태 관리와 빈자리 집계 |
-| 영상과 차량 이용 이력이 분리되어 있음 | 번호판 분석 결과를 차량·입출차 기록과 연결 |
-| 확인이 필요한 기록을 추적하기 어려움 | `NEEDS_CHECK` 목록·상태 변경 시각과 관리자 알림 관리 |
-| 사용자와 지점마다 접근 범위가 다름 | JWT 역할과 회원 본인·등록 차량·관리자 소속 지점 검사 |
+| **chagok_java** | 주차 업무·인증·관리자 알림 백엔드 |
+| [chagok_react](https://github.com/ericj706/chagok_react) | 관리자 웹 · React, Vite, Axios |
+| [chagok_flutter](https://github.com/ericj706/chagok_flutter) | 고객 앱 · Flutter, Dart |
+| [chagok_python](https://github.com/ericj706/chagok_python) | 영상 분석 API · FastAPI, OpenCV, YOLO, ONNX Runtime |
+| [chagok_deploy](https://github.com/ericj706/chagok_deploy) | 통합 연동 검사와 배포 구성 |
 
 ## 주요 기능
 
-| 기능 | 내용 |
+| 기능 | 백엔드에서 처리하는 내용 |
 | --- | --- |
-| **인증·회원 관리** | 회원가입, 회원·관리자 JWT 로그인, BCrypt 비밀번호 검증, 회원 상태 관리 |
-| **주차장·차량 관리** | 지점·층·구역·주차면 관리, 인식 주차면 일괄 등록, 회원·차량 연결 |
-| **영상 분석·입출차** | FastAPI 번호판 분석 요청, 차량 조회·생성, 입차 기록 생성 및 출차 처리 |
-| **현황·대시보드** | 층별 점유·빈자리 집계, 기간별 입출차 수와 전용 주차면 목록 조회 |
-| **확인 필요 기록** | 담당 지점의 `NEEDS_CHECK` 기록·위치·상태 변경 시각 조회 |
-| **관리자 알림** | SSE 구독, 알림 저장·목록·읽음 처리, 테스트 알림 전송 |
+| 인증·접근 제어 | 회원가입, 회원·관리자 JWT 인증, 회원 본인·등록 차량·관리자 담당 지점 단위의 접근 검사 |
+| 시설·점유 현황 | 지점·층·구역·주차면 관리, 인식된 주차면 일괄 등록, 층별 점유·빈자리 집계 |
+| 영상 분석·입출차 | FastAPI에 영상 분석 요청, 번호판과 차량 정보 연결, 입차 기록 생성 및 출차 처리 |
+| 확인 필요 기록·알림 | 관리자 담당 지점의 `NEEDS_CHECK` 목록, 상태 변경 시각, SSE 구독 및 알림 읽음 처리 |
+| 주차 요금·통계 | 주차 요금 조회, 결제 준비·승인·실패 기록, 주간 운영 통계 조회 |
 
 ## 서비스 아키텍처
 
-```text
-React 관리자 웹 / Flutter 고객 앱
-              │ REST API · JWT
-              ▼
-       Spring Boot ◀── HTTP(RestClient) ──▶ FastAPI
-              │                              └─ YOLO · OCR · ONNX
-              ├─ JPA ──▶ PostgreSQL
-              └─ 알림 저장 → 커밋 후 SSE → 관리자 웹
-```
+[![관리자 웹과 고객 앱이 Spring Boot에 연결되고 Spring Boot가 PostgreSQL과 FastAPI를 사용하는 차곡 시스템 구성도](docs/images/chagok-architecture.png)](docs/images/chagok-architecture.png)
 
-Java는 인증·권한·주차 업무와 저장을, Python은 영상 전처리·모델 추론·분석 API를 담당합니다. 분석 결과와 업무 알림의 전체 흐름은 통합을 진행하고 있습니다.
+- **업무 처리** · 관리자 웹과 고객 앱은 JWT가 적용된 REST API를 호출합니다. Spring Boot는 주차장·차량·입출차 데이터를 PostgreSQL에서 조회하고 저장합니다.
+- **영상 분석** · Spring Boot가 `RestClient`로 분석을 요청하면 FastAPI가 OpenCV와 ONNX Runtime으로 영상을 처리해 차량·번호판·주차면 분석 결과를 반환합니다.
+- **실시간 알림** · Spring Boot가 담당 지점 관리자의 웹 화면에 SSE로 알림을 보냅니다.
+
+## 기술적 고민과 해결
+
+- **미확인 주차면의 빈자리 오집계** · 점유 상태를 `OCCUPIED`, `EMPTY`, `UNKNOWN`으로 저장하고, 대시보드에서 각 상태를 별도로 집계합니다. [DashboardService](src/main/java/com/example/chagok/dashboard/service/DashboardService.java)
+- **알림과 저장 시점의 차이** · 알림을 DB에 저장한 뒤 커밋이 완료되면 SSE를 전송합니다. 이전 알림과 읽음 상태는 알림 목록 API에서 확인할 수 있습니다. [NotificationService](src/main/java/com/example/chagok/notification/service/NotificationService.java)
+- **확인 필요 기록의 시각 추적** · 기록 생성 및 상태가 실제로 바뀔 때 변경 시각을 기록합니다. 과거 데이터에 보완 시각을 사용한 경우에는 응답에 추정 여부를 표시합니다. [위반 주차 연동 문서](docs/violation-records.md)
 
 ## 기술 스택
 
-| 구분 | 기술 | 활용 |
-| --- | --- | --- |
-| **Java 백엔드** | Java 21, Spring Boot 4.2.0, Spring MVC, Gradle, Lombok | 주차 업무 REST API |
-| **인증·데이터** | Spring Security, JWT(jjwt), BCrypt, Spring Data JPA, Hibernate | 인증·접근 권한 및 데이터 저장 |
-| **통신·알림** | RestClient, SSE, Spring Scheduler | FastAPI 호출, 관리자 알림, 회원 정리 작업 |
-| **Python AI** | PyTorch, Ultralytics YOLO, OpenCV, NumPy, EasyOCR | 객체 탐지·번호판 OCR·영상 처리 |
-| **모델 서빙** | ONNX, ONNX Runtime, FastAPI, Pydantic, Uvicorn | 모델 추론과 분석 API |
-| **클라이언트** | React, Vite, Axios, Flutter, Dart | 관리자 웹·고객 앱 |
-| **DB·개발 환경** | PostgreSQL, Docker Desktop, Git·GitHub | 로컬 DB 실행과 협업 |
+| 영역 | 사용 기술 |
+| --- | --- |
+| 백엔드 | Java 21, Spring Boot 4.2.0, Spring MVC, Gradle |
+| 인증·저장 | Spring Security, JWT, BCrypt, Spring Data JPA, Hibernate, PostgreSQL |
+| 통신·알림 | RestClient, SSE, Spring Scheduler |
+| 영상 분석 | Python, FastAPI, OpenCV, YOLO, OCR, ONNX Runtime |
+| 클라이언트 | React 19, Vite, Axios, Flutter, Dart |
+| 빌드·운영 | GitHub Actions, Docker |
 
-## 핵심 설계
+GitHub Actions에서 Java 21로 Gradle 테스트와 실행 JAR 빌드를 수행합니다. [Java CI](.github/workflows/java-ci.yml)
 
-- **위치와 이력 연결** · 지점 → 층 → 구역 → 주차면 구조와 회원·차량·주차 기록을 연결합니다.
-- **상태 구분** · 사용 여부와 점유 상태를 분리하고, `UNKNOWN`은 빈자리로 집계하지 않습니다.
-- **업무 처리 분리** · Python의 분석 결과를 Spring이 검증하고 주차 기록으로 반영합니다.
-- **알림 정합성** · DB 커밋 후 SSE를 전송하고, 알림 이력과 읽음 상태를 저장합니다.
+## 개발 현황
 
-## 개발 현황과 계획
+| 상태 | 범위 |
+| --- | --- |
+| 연동 확인 | 회원가입·JWT 로그인, React·Flutter 인증, 주차 현황 조회, 번호판 인식 결과의 입출차 저장 |
+| 통합 검증 중 | 주차면·차량·주차 기록 상태 동기화, 업무 이벤트별 알림, 영상 시연 |
+| 확장 목표 | 차량 유형·회원 등급별 주차면 안내, AWS RDS 공용 DB 구성 |
 
-- **연동 확인** · 회원가입·JWT 로그인 및 React·Flutter 인증, 번호판 분석 결과의 입출차 저장
-- **통합 진행** · 주차면·차량·주차 기록 상태 동기화, 업무 이벤트별 SSE 연결, 영상 시연 검증
-- **확장 목표** · 차량 유형·회원 등급별 주차면 안내, AWS RDS 공용 DB 구성
-- **도입 검토** · Redis, Flyway, Actuator·Micrometer·Prometheus·Grafana, k6
+관리자 웹의 확인 필요 목록 연동 범위와 시연용 화면을 정리했습니다. [위반 주차 연동 문서](docs/violation-records.md)
 
 ## 로컬 실행
 
 <details>
-<summary>개발 환경 · JWT 설정 · 실행 방법</summary>
+<summary><b>PostgreSQL 설정부터 Spring Boot 실행까지</b></summary>
 
-JDK 21과 PostgreSQL을 준비하고 DB `chagok`을 생성합니다. [application.properties](src/main/resources/application.properties)의 DB 접속 정보를 로컬 환경에 맞춥니다.
-
-프로젝트 루트에 `.env`를 만들고 다음 값을 설정합니다. 현재 Spring 설정이 이 파일을 읽습니다.
+1. JDK 21과 PostgreSQL을 준비합니다. DB 이름은 `chagok`이며, 접속 정보를 로컬 환경에 맞춥니다. [application.properties](src/main/resources/application.properties)
+2. 저장소 루트에 `.env`를 UTF-8(BOM 없음)으로 만들고 아래 값을 따옴표 없이 설정합니다. 비밀키는 32바이트 이상의 난수를 Base64로 인코딩해 사용합니다.
 
 ```properties
 JWT_SECRET=Base64로_인코딩한_32바이트_이상의_비밀키
 JWT_EXPIRATION_MS=3600000
 ```
 
-키가 없다면 PowerShell에서 생성한 값을 사용합니다.
+PowerShell에서 비밀키를 생성할 수 있습니다.
 
 ```powershell
 $jwtBytes = New-Object byte[] 32
@@ -111,21 +105,17 @@ $jwtRng.Dispose()
 [Convert]::ToBase64String($jwtBytes)
 ```
 
-`.env`는 값에 따옴표를 붙이지 않고 UTF-8(BOM 없음)으로 저장합니다. Git에서 제외하고 비밀키를 공유하지 않습니다. 배포 환경에서는 서버 환경변수 등으로 주입합니다.
+3. Spring Boot를 실행합니다. 기본 포트는 `8080`입니다.
+
+```bash
+./gradlew bootRun
+```
 
 ```powershell
-git check-ignore -v .env
 .\gradlew.bat bootRun
 ```
 
-- Spring 기본 포트는 `8080`이며 `JWT_SECRET`이 없으면 시작되지 않습니다.
-- 영상 분석은 모델 파일과 FastAPI 서버가 필요합니다. `PLATE_API_BASE_URL`의 기본값은 `http://127.0.0.1:8000`입니다.
-- 현재 `ddl-auto=update`, `spring.sql.init.mode=never`입니다. 테이블 생성 후 [샘플 SQL](src/main/resources/sql/chagok_sample.sql)을 **빈 개발용 DB에 한 번 실행**합니다. SQL 파일을 수정해도 기존 데이터가 자동으로 바뀌지는 않습니다.
+- 영상 분석을 사용하려면 모델을 준비하고 FastAPI 서버를 실행합니다. `PLATE_API_BASE_URL`의 기본값은 `http://127.0.0.1:8000`입니다.
+- `ddl-auto=update` 설정으로 테이블이 생성되면, 샘플 데이터가 필요한 경우 빈 개발용 DB에 샘플 SQL을 한 번 실행합니다. [chagok_sample.sql](src/main/resources/sql/chagok_sample.sql)
 
 </details>
-
-## 상세 문서
-
-- [확인 필요·위반 주차 목록의 API와 화면 연동 범위](docs/violation-records.md)
-- [개발용 샘플 데이터](src/main/resources/sql/chagok_sample.sql)
-- [애플리케이션 설정](src/main/resources/application.properties)
