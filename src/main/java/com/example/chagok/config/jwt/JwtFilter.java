@@ -13,18 +13,21 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Cookie;
 
 // 요청에 담긴 JWT를 검사하고 인증 정보를 등록
 public class JwtFilter extends OncePerRequestFilter {
 
+    // 공개 경로
     private static final Set<String> PUBLIC_POST_PATHS = Set.of(
-            "/login_member", "/login_admin", "/post_member");
+            "/login_member", "/login_admin", "/post_member", "/logout_admin");
 
     private final JwtProvider jwtProvider;
     private final AuthenticationEntryPoint authenticationEntryPoint;
@@ -53,26 +56,22 @@ public class JwtFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        // 1. Authorization 헤더 읽기
+        // 1. Authorization 헤더와 쿠키 읽기(앱은 헤더, 관리자 웹은 쿠키)
         String authorization =
                 request.getHeader(HttpHeaders.AUTHORIZATION);
+        Cookie cookie = WebUtils.getCookie(request, AuthCookie.NAME);
 
-        // 2. 헤더가 없으면 다음 필터에서 접근 권한을 판단 (토큰 없어도 로그인,회원가입은 가능)
-        if (authorization == null) {
+        // 2. 둘 다 없으면 다음 필터에서 접근 권한을 판단 (토큰 없어도 로그인, 회원가입, 로그아웃은 가능)
+        if (authorization == null && cookie == null) {
             filterChain.doFilter(request, response);
             return;
         }
         // 토큰 사용자 확인, 사용자 등록
         try {
-            // 3. Bearer 인증 형식을 확인
-            if (!authorization.regionMatches(
-                    true, 0, "Bearer ", 0, 7)) {
-                throw new BadCredentialsException(
-                        "Bearer 인증 형식이 필요합니다.");
-            }
-
-            // 4. Bearer 뒤에 있는 토큰 문자열 꺼내기 -> 토큰
-            String token = authorization.substring(7).trim();
+            // 3~4. 토큰 문자열 꺼내기 (헤더가 있으면 헤더 먼저)
+            String token = authorization != null
+                ? getBearerToken(authorization)
+                : cookie.getValue();
 
             // 5. 토큰을 한 번 검증하고 로그인 사용자 정보를 가져옵니다.
             LoginUser loginUser = jwtProvider.getLoginUser(token);
@@ -103,7 +102,18 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
+
+
         // 8. 인증 정보 등록 후 다음 필터로 전달합니다.
         filterChain.doFilter(request, response);
+    }
+
+    // Bearer 형식을 확인하고 뒤에 있는 토큰만 꺼냅니다.
+    private String getBearerToken(String authorization) {
+            if (!authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                    throw new BadCredentialsException(
+                                    "Bearer 인증 형식이 필요합니다.");
+            }
+            return authorization.substring(7).trim();
     }
 }
