@@ -1,4 +1,5 @@
--- PostgreSQL: current JPA entity mappings (13 tables).
+-- PostgreSQL: base business tables plus V2 analysis tables (15 tables).
+-- Not a complete schema for every current feature; see README.md in this folder.
 -- Run once against an empty database. This is not a migration for an existing DB.
 -- Optional, in a separate connection/statement: CREATE DATABASE chagok;
 -- Then connect to chagok before running this file.
@@ -43,6 +44,8 @@ CREATE TABLE admin (
     login_id VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+    report_email VARCHAR(100),
+    report_mail_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_admin_branch FOREIGN KEY (branch_id) REFERENCES branch (branch_id)
 );
 
@@ -118,7 +121,7 @@ CREATE TABLE parking_record (
     entry_time TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     exit_time TIMESTAMP(6) WITHOUT TIME ZONE,
     status VARCHAR(20) NOT NULL
-        CHECK (status IN ('ENTERED', 'PARKED', 'EXITED', 'NEEDS_CHECK')),
+        CHECK (status IN ('ENTERED', 'PARKED', 'EXITING', 'EXITED', 'NEEDS_CHECK')),
     status_changed_at TIMESTAMP(6) WITHOUT TIME ZONE,
     fee_amount INTEGER,
     payment_state VARCHAR(20) CHECK (payment_state IN ('UNPAID', 'PAID', 'FREE')),
@@ -228,13 +231,13 @@ CREATE TABLE wook_analysis_result_v2 (
 CREATE INDEX idx_wook_analysis_v2_session ON wook_analysis_result_v2 (session_id, entry_order);
 CREATE INDEX idx_wook_analysis_v2_record ON wook_analysis_result_v2 (record_id);
 
-CREATE TABLE wook_zone_layout_v2 (
+CREATE TABLE parking_zone_layout (
     zone_id BIGINT PRIMARY KEY,
     reference_width INTEGER NOT NULL,
     reference_height INTEGER NOT NULL,
     seats_json TEXT NOT NULL,
     updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
-    CONSTRAINT fk_wook_zone_layout_v2_zone FOREIGN KEY (zone_id) REFERENCES parking_zone (zone_id)
+    CONSTRAINT fk_parking_zone_layout_zone FOREIGN KEY (zone_id) REFERENCES parking_zone (zone_id)
         ON DELETE CASCADE
 );
 

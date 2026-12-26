@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,6 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.chagok.Parking_record.model.entity.ParkingRecordEntity;
 import com.example.chagok.Parking_record.model.entity.RecordStatus;
 import com.example.chagok.Parking_record.repository.ParkingRecordRepository;
+import com.example.chagok.Parking_record.service.ParkingStateTransitions;
+import com.example.chagok.admin.model.dto.WookV2Dtos.ConfidenceSnapshot;
 import com.example.chagok.admin.model.dto.WookV2Dtos.ContextSeat;
 import com.example.chagok.admin.model.dto.WookV2Dtos.DbAnalysisRecordItem;
 import com.example.chagok.admin.model.dto.WookV2Dtos.LayoutSeat;
@@ -49,6 +52,7 @@ import com.example.chagok.parking_zone.repository.ZoneRepository;
 import com.example.chagok.vehicle.model.entity.VehicleEntity;
 import com.example.chagok.vehicle.model.entity.VehicleType;
 import com.example.chagok.vehicle.repository.VehicleRepository;
+import com.example.chagok.notification.service.NotificationService;
 
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
@@ -72,6 +76,7 @@ public class WookPersistenceV2Service {
     private final WookZoneLayoutV2Repository zoneLayoutRepository;
     private final JsonMapper jsonMapper;
     private final ParkingChangeNotifier parkingChanges;
+    private final ObjectProvider<NotificationService> notificationServiceProvider;
 
     @Transactional(readOnly = true)
     public ZoneContextData loadAuthorizedZoneContext(LoginUser loginUser, Long zoneId) {
@@ -113,7 +118,7 @@ public class WookPersistenceV2Service {
             seatsById.put(seat.seatId(), seat);
         }
 
-        ZoneLayout storedLayout = loadValidStoredLayout(zoneId, seatsById);
+        StoredLayoutSnapshot storedSnapshot = loadValidStoredLayoutSnapshot(zoneId, seatsById);
         return new ZoneContextData(
                 admin.getAdminId(),
                 branchId,
@@ -122,7 +127,8 @@ public class WookPersistenceV2Service {
                 List.copyOf(seats),
                 Map.copyOf(seatsById),
                 Set.copyOf(activeSeatIds),
-                storedLayout);
+                storedSnapshot.layout(),
+                storedSnapshot.revision());
     }
 
     @Transactional(readOnly = true)
@@ -150,20 +156,31 @@ public class WookPersistenceV2Service {
         accessChecker.findAdmin(loginUser);
     }
 
+    /**
+     * 사진 배치 교체(WookSeatPhotoReplacementService)와 동일한 parking_zone 행 잠금 및 revision 검증을 적용해
+     * 오래된 분석 세션이 최신 구역 배치를 덮어쓰지 못하도록 차단한다.
+     */
     @Transactional
-    public void saveZoneLayout(Long zoneId, ZoneLayout layout) {
+    public long saveZoneLayout(Long zoneId, long expectedRevision, ZoneLayout layout) {
+        zoneRepository.findByIdForUpdate(zoneId)
+                .or(() -> zoneRepository.findById(zoneId))
+                .orElseThrow(() -> WookV2ApiException.savePreconditionFailed("구역을 찾을 수 없습니다."));
+
+        WookZoneLayoutV2Entity current = zoneLayoutRepository.findById(zoneId).orElse(null);
         String seatsJson = writeJson(layout.seats());
-        WookZoneLayoutV2Entity entity = zoneLayoutRepository.findById(zoneId)
-                .orElseGet(() -> WookZoneLayoutV2Entity.builder()
+        WookZoneLayoutV2Entity entity = current != null
+                ? current
+                : WookZoneLayoutV2Entity.builder()
                         .zoneId(zoneId)
                         .referenceWidth(layout.referenceWidth())
                         .referenceHeight(layout.referenceHeight())
                         .seatsJson(seatsJson)
-                        .build());
+                        .build();
         entity.setReferenceWidth(layout.referenceWidth());
         entity.setReferenceHeight(layout.referenceHeight());
         entity.setSeatsJson(seatsJson);
         zoneLayoutRepository.saveAndFlush(entity);
+        return expectedRevision + 1L;
     }
 
     /**
@@ -241,12 +258,14 @@ public class WookPersistenceV2Service {
 
         LocalDateTime now = LocalDateTime.now(SEOUL);
 
-        // 4) 기존 열린 기록이 다른 칸을 가리키고 있었다면 다른 유효 기록이 없는 경우에만 이전 칸을 비운다.
-        if (previousSeat != null && record != null) {
+        // 4) 기존 열린 기록이 다른 칸을 가리키고 있었다면 다른 유효 기록·차량 연결이 없는 경우에만 이전 칸을 비운다.
+        if (previousSeat != null && record != null && record.getStatus() != RecordStatus.EXITING) {
             Long currentRecordId = record.getRecordId();
             boolean hasOtherActiveOnPrevious = parkingRecordRepository.findOpenRecordsBySeat(previousSeat.getSeatId())
                     .stream()
-                    .anyMatch(r -> !r.getRecordId().equals(currentRecordId));
+                    .anyMatch(r -> !r.getRecordId().equals(currentRecordId))
+                    || vehicleRepository.existsBySeat_SeatIdAndVehicleIdNot(
+                            previousSeat.getSeatId(), vehicle.getVehicleId());
             if (!hasOtherActiveOnPrevious && previousSeat.getOccupancyStatus() == OccupancyStatus.OCCUPIED) {
                 previousSeat.updateOccupancy(OccupancyStatus.EMPTY, now);
                 seatRepository.saveAndFlush(previousSeat);
@@ -267,6 +286,7 @@ public class WookPersistenceV2Service {
             record.setSeat(targetSeat);
             record.setStatus(RecordStatus.PARKED);
         }
+        ParkingStateTransitions.park(record, targetSeat, now);
         ParkingRecordEntity savedRecord = parkingRecordRepository.saveAndFlush(record);
 
         // 6) 같은 트랜잭션에서 대상 주차면을 OCCUPIED와 감지 시각으로 반영한다.
@@ -299,6 +319,7 @@ public class WookPersistenceV2Service {
                 null,
                 cmd.videoTimeSec());
 
+        signalParkingChanged(cmd.branchId());
         return new OperationalSaveOutcome(
                 savedLog.getAnalysisRecordId(),
                 savedRecord.getRecordId(),
@@ -321,7 +342,8 @@ public class WookPersistenceV2Service {
             throw WookV2ApiException.savePreconditionFailed("확정 주차면(seat_id)이 필요합니다.");
         }
 
-        SeatEntity seat = seatRepository.findById(cmd.seatId())
+        SeatEntity seat = seatRepository.findByIdForUpdate(cmd.seatId())
+                .or(() -> seatRepository.findById(cmd.seatId()))
                 .orElseThrow(() -> WookV2ApiException.savePreconditionFailed("DB에서 주차면을 찾을 수 없습니다."));
         if (!seat.getZone().getZoneId().equals(cmd.zoneId())
                 || !seat.getZone().getFloor().getBranch().getBranchId().equals(cmd.branchId())) {
@@ -370,7 +392,7 @@ public class WookPersistenceV2Service {
                 null,
                 cmd.expectedVersion(),
                 "LOG_ONLY",
-                "OCR_ERROR: 번호판 인식 실패로 분석 이력만 저장했습니다.",
+                "OCR_ERROR_MANUAL: 번호판 인식 실패로 분석 이력만 수동 저장했습니다.",
                 null,
                 cmd.videoTimeSec());
 
@@ -510,6 +532,7 @@ public class WookPersistenceV2Service {
                 null,
                 cmd.videoTimeSec());
 
+        signalParkingChanged(cmd.branchId());
         return new PersistOutcome(
                 logEntity.getAnalysisRecordId(),
                 savedRecord.getRecordId(),
@@ -559,6 +582,16 @@ public class WookPersistenceV2Service {
             String sessionId,
             Long inMemoryOwnerAdminId,
             Long inMemoryBranchId) {
+        return getSessionRecordsFromDb(loginUser, sessionId, inMemoryOwnerAdminId, inMemoryBranchId, Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public SessionRecordsResponse getSessionRecordsFromDb(
+            LoginUser loginUser,
+            String sessionId,
+            Long inMemoryOwnerAdminId,
+            Long inMemoryBranchId,
+            Map<String, ConfidenceSnapshot> confidenceByVehicleId) {
         List<WookAnalysisResultV2Entity> rows = analysisResultRepository
                 .findAllBySessionIdOrderByEntryOrderAscAnalysisRecordIdAsc(sessionId);
 
@@ -652,7 +685,8 @@ public class WookPersistenceV2Service {
                     linked == null ? null : linked.vehicleId(),
                     row.getCreatedAt(),
                     row.getUpdatedAt(),
-                    linked));
+                    linked,
+                    confidenceByVehicleId == null ? null : confidenceByVehicleId.get(row.getAnalysisVehicleId())));
         }
 
         return new SessionRecordsResponse(sessionId, items.size(), parkingRecordCount, logOnlyCount, failedCount, items);
@@ -813,6 +847,9 @@ public class WookPersistenceV2Service {
     }
 
     private void assertTargetSeatAvailableForVehicle(SeatEntity targetSeat, Long vehicleId) {
+        if (vehicleRepository.existsBySeat_SeatIdAndVehicleIdNot(targetSeat.getSeatId(), vehicleId)) {
+            throw WookV2ApiException.seatConflict("다른 차량이 연결된 주차면입니다: " + targetSeat.getSeatNo());
+        }
         List<ParkingRecordEntity> openOnTarget = parkingRecordRepository.findOpenRecordsBySeat(targetSeat.getSeatId());
         boolean ownedByThisVehicle = false;
         for (ParkingRecordEntity open : openOnTarget) {
@@ -861,11 +898,13 @@ public class WookPersistenceV2Service {
 
                 assertTargetSeatAvailableForVehicle(targetSeat, vehicleId);
 
-                if (previousSeat != null && record.getRecordId() != null) {
+                if (previousSeat != null && record.getRecordId() != null && record.getStatus() != RecordStatus.EXITING) {
                     Long currentRecordId = record.getRecordId();
                     boolean otherOpen = parkingRecordRepository.findOpenRecordsBySeat(previousSeat.getSeatId())
                             .stream()
-                            .anyMatch(r -> !r.getRecordId().equals(currentRecordId));
+                            .anyMatch(r -> !r.getRecordId().equals(currentRecordId))
+                            || vehicleRepository.existsBySeat_SeatIdAndVehicleIdNot(
+                                    previousSeat.getSeatId(), vehicleId);
                     if (!otherOpen && previousSeat.getOccupancyStatus() == OccupancyStatus.OCCUPIED) {
                         previousSeat.updateOccupancy(OccupancyStatus.EMPTY, now);
                         seatRepository.saveAndFlush(previousSeat);
@@ -874,11 +913,19 @@ public class WookPersistenceV2Service {
 
                 record.setSeat(targetSeat);
                 record.setStatus(RecordStatus.PARKED);
-                targetSeat.updateOccupancy(OccupancyStatus.OCCUPIED, now);
+                ParkingStateTransitions.park(record, targetSeat, now);
                 seatRepository.saveAndFlush(targetSeat);
                 parkingChanges.changed(targetSeat.getZone().getFloor().getBranch().getBranchId());
             }
             case "WRONG_PARKING" -> {
+                SeatEntity previous = record.getSeat();
+                boolean stillInUse = previous != null && (parkingRecordRepository.findOpenRecordsBySeat(previous.getSeatId())
+                        .stream().anyMatch(other -> !other.getRecordId().equals(record.getRecordId())
+                                && other.getStatus() != RecordStatus.EXITING)
+                        || vehicleRepository.existsBySeat_SeatIdAndVehicleIdNot(previous.getSeatId(), vehicleId));
+                if (record.getStatus() != RecordStatus.EXITING) {
+                    ParkingStateTransitions.release(record.getVehicle(), previous, now, stillInUse);
+                }
                 if (cmd.seatIds() != null && cmd.seatIds().size() == 1) {
                     Long seatId = cmd.seatIds().get(0);
                     SeatEntity seat = seatRepository.findById(seatId)
@@ -894,12 +941,25 @@ public class WookPersistenceV2Service {
             }
             case "NOT_PARKED" -> {
                 if (!createdNew && cmd.hasParkingEvent()) {
+                    SeatEntity previous = record.getSeat();
+                    boolean stillInUse = previous != null && (parkingRecordRepository.findOpenRecordsBySeat(previous.getSeatId())
+                            .stream().anyMatch(other -> !other.getRecordId().equals(record.getRecordId())
+                                    && other.getStatus() != RecordStatus.EXITING)
+                            || vehicleRepository.existsBySeat_SeatIdAndVehicleIdNot(previous.getSeatId(), vehicleId));
+                    if (record.getStatus() != RecordStatus.EXITING) {
+                        ParkingStateTransitions.release(record.getVehicle(), previous, now, stillInUse);
+                    }
                     record.setSeat(null);
                     record.setStatus(RecordStatus.ENTERED);
                 }
             }
             default -> throw new IllegalArgumentException("알 수 없는 parking_status: " + cmd.parkingStatus());
         }
+    }
+
+    private void signalParkingChanged(Long branchId) {
+        NotificationService notifications = notificationServiceProvider.getIfAvailable();
+        if (notifications != null) notifications.signalBranchAdmins(branchId, NotificationService.PARKING_CHANGED);
     }
 
     private SeatEntity loadAndValidatePersistSeat(Long seatId, Long zoneId) {
@@ -978,10 +1038,10 @@ public class WookPersistenceV2Service {
         return analysisResultRepository.saveAndFlush(entity);
     }
 
-    private ZoneLayout loadValidStoredLayout(Long zoneId, Map<Long, ContextSeat> zoneSeatsById) {
+    private StoredLayoutSnapshot loadValidStoredLayoutSnapshot(Long zoneId, Map<Long, ContextSeat> zoneSeatsById) {
         WookZoneLayoutV2Entity entity = zoneLayoutRepository.findById(zoneId).orElse(null);
         if (entity == null) {
-            return null;
+            return new StoredLayoutSnapshot(0L, null);
         }
         try {
             JsonNode seatsNode = jsonMapper.readTree(entity.getSeatsJson());
@@ -990,10 +1050,13 @@ public class WookPersistenceV2Service {
                     "reference_width", entity.getReferenceWidth(),
                     "reference_height", entity.getReferenceHeight(),
                     "seats", seatsNode);
-            return validateLayoutNode(zoneId, zoneSeatsById, jsonMapper.valueToTree(envelope));
+            return new StoredLayoutSnapshot(1L, validateLayoutNode(zoneId, zoneSeatsById, jsonMapper.valueToTree(envelope)));
         } catch (RuntimeException invalidOrStale) {
-            return null;
+            return new StoredLayoutSnapshot(1L, null);
         }
+    }
+
+    private record StoredLayoutSnapshot(long revision, ZoneLayout layout) {
     }
 
     private static List<List<Double>> validatePolygon(long seatId, JsonNode polygonNode) {
@@ -1106,7 +1169,20 @@ public class WookPersistenceV2Service {
             List<ContextSeat> seats,
             Map<Long, ContextSeat> seatsById,
             Set<Long> activeSeatIds,
-            ZoneLayout storedLayout) {
+            ZoneLayout storedLayout,
+            long layoutRevision) {
+
+        public ZoneContextData(
+                Long adminId,
+                Long branchId,
+                Long zoneId,
+                String zoneName,
+                List<ContextSeat> seats,
+                Map<Long, ContextSeat> seatsById,
+                Set<Long> activeSeatIds,
+                ZoneLayout storedLayout) {
+            this(adminId, branchId, zoneId, zoneName, seats, seatsById, activeSeatIds, storedLayout, 0L);
+        }
     }
 
     public record ValidatedSeatSelection(List<Long> seatIds, List<String> seatNos) {
