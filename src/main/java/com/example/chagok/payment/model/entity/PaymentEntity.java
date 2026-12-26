@@ -48,6 +48,11 @@ public class PaymentEntity extends BaseTime {
     @Column(name = "amount", nullable = false)
     private Integer amount; // 서버가 계산한 금액 (승인 때 토스 금액과 비교)
 
+    private Long memberCouponId;
+    private Integer originalAmount;
+    @org.hibernate.annotations.ColumnDefault("0") @Column(nullable=false) @Builder.Default
+    private Integer discountAmount = 0;
+
     @Column(name = "paid_until", nullable = false)
     private LocalDateTime paidUntil; // 이 시각까지의 요금 (출차 유예 계산 기준)
 

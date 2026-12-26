@@ -15,6 +15,12 @@ import com.example.chagok.payment.model.entity.PaymentStatus;
 // JpaRepository<엔티티, PK 타입>
 public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
 
+    @Query("select coalesce(sum(p.discountAmount),0) from PaymentEntity p where p.record.recordId=:id and p.status=com.example.chagok.payment.model.entity.PaymentStatus.DONE")
+    int sumDoneDiscount(@Param("id") Long id);
+
+    Optional<PaymentEntity> findFirstByRecord_RecordIdAndMemberCouponIdAndStatusOrderByPaidUntilDesc(
+            Long recordId, Long memberCouponId, PaymentStatus status);
+
     // 주문번호로 한 건 (승인·실패 처리, 응답에 번호판을 쓰므로 기록·차량까지 한 번에)
     @Query("""
             select p from PaymentEntity p

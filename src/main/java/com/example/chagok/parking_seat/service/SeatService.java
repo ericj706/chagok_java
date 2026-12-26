@@ -2,6 +2,7 @@ package com.example.chagok.parking_seat.service;
 
 import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 import com.example.chagok.branch.model.entity.BranchEntity;
 import com.example.chagok.branch.model.entity.BranchStatus;
 import com.example.chagok.parking_floor.model.dto.FloorDto;
@@ -48,6 +49,7 @@ public class SeatService {
     private final ZoneRepository zoneRepository;
     private final EntityManager entityManager;
     private final AccessChecker accessChecker;
+    private final ParkingChangeNotifier parkingChanges;
 
     // 구역과 번호 중복을 확인한 뒤 주차면을 저장합니다.
     @Transactional
@@ -122,6 +124,7 @@ public class SeatService {
             List<SeatDto> seats = new ArrayList<>(storedSeats.size() + newSeats.size());
             storedSeats.stream().map(SeatDto::from).forEach(seats::add);
             seatRepository.saveAllAndFlush(newSeats).stream().map(SeatDto::from).forEach(seats::add);
+            parkingChanges.changed(branchId);
             return new RecognizedSeatSaveResult(FloorDto.entityToDto(floor), ZoneDto.from(zone), seats,
                     newSeats.size());
         } catch (DataIntegrityViolationException exception) {
@@ -256,6 +259,7 @@ public class SeatService {
     // 주차면을 DB에 저장하고 제약 조건 위반을 409 오류로 처리합니다.
     private SeatDto saveSeat(SeatEntity seat) {
         try {
+            parkingChanges.changed(seat.getZone().getFloor().getBranch().getBranchId());
             return SeatDto.from(seatRepository.saveAndFlush(seat));
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "주차면 번호 중복 또는 연결된 구역을 확인해 주세요.", exception);

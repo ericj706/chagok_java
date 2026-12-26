@@ -59,22 +59,32 @@ public class EventWorker {
 
     private void run(Job job) {
         job.thread = Thread.currentThread();
+        boolean continueDispatch = true;
         try {
             if (!closed && repository.awaitReady(job.item, properties.demoProcessingMs())
                     && repository.processNext(job.item).isPresent()) {
                 streams.publish();
             }
         } catch (InterruptedException error) {
+            continueDispatch = false;
             Thread.currentThread().interrupt();
         } catch (RuntimeException error) {
-            log.error("이벤트 발급 처리 중 오류가 발생했습니다.", error);
+            continueDispatch = false; // no tight infinite retry on an unavailable DB/Redis
+            log.error("이벤트 발급 처리 실패. 다음 신청 또는 재시작 시 재확인합니다.", error);
         } finally {
             // 정상 발급/취소/회차 변경이면 이미 해제되어 있어 아무것도 바꾸지 않습니다.
-            repository.releaseReservation(job.item);
+            try { repository.releaseReservation(job.item); }
+            catch (RuntimeException error) {
+                continueDispatch = false;
+                log.error("이벤트 예약 해제 실패. Redis 복구 후 서버를 재시작하여 발급 이력을 대조해야 합니다.", error);
+            }
             job.thread = null;
             synchronized (dispatchLock) {
                 jobs.remove(job);
-                if (!closed) signal();
+                if (!closed && continueDispatch) {
+                    try { signal(); }
+                    catch (RuntimeException error) { log.error("이벤트 후속 배정 실패. 재시작 시 대기열을 복구합니다.", error); }
+                }
             }
         }
     }
@@ -84,7 +94,8 @@ public class EventWorker {
         synchronized (dispatchLock) {
             closed = true;
             for (Job job : jobs) {
-                repository.releaseReservation(job.item);
+                try { repository.releaseReservation(job.item); }
+                catch (RuntimeException error) { log.warn("종료 중 이벤트 예약은 재시작 시 복구합니다."); }
                 if (job.thread != null) job.thread.interrupt();
             }
         }

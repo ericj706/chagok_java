@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 
 // 지점 등록·조회·수정·삭제 로직
 @Service
@@ -24,6 +25,7 @@ public class BranchService {
 
     private final AccessChecker accessChecker;
     private final BranchRepository branchRepository;
+    private final ParkingChangeNotifier parkingChanges;
 
     // 1. 새 지점 추가
     @Transactional
@@ -65,6 +67,7 @@ public class BranchService {
         if (dto.getCloseTime() != null) branch.setCloseTime(dto.getCloseTime());
         if (dto.getStatus() != null) branch.setStatus(dto.getStatus());
 
+        parkingChanges.changed(branchId);
         return BranchDto.entityToDto(branchRepository.saveAndFlush(branch));
     }
 

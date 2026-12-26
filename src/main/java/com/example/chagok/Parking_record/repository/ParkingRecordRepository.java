@@ -13,6 +13,10 @@ import com.example.chagok.Parking_record.model.entity.RecordStatus;
 // JpaRepository<엔티티, PK 타입>
 public interface ParkingRecordRepository extends JpaRepository<ParkingRecordEntity, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ParkingRecordEntity r where r.recordId=:id")
+    java.util.Optional<ParkingRecordEntity> lockForSettlement(@Param("id") Long id);
+
     // 날짜와 관계없이 현재 확인이 필요한 기록만 조회합니다. 주차면 없는 기록도 포함합니다.
     @Query("""
             select r from ParkingRecordEntity r

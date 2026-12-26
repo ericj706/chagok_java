@@ -43,6 +43,7 @@ public class PaymentService {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
+    private final com.example.chagok.coupon.CouponService couponService;
     private final PaymentRepository paymentRepository;
     private final FeePolicyRepository feePolicyRepository;
     private final ParkingRecordRepository parkingRecordRepository;
@@ -79,9 +80,20 @@ public class PaymentService {
 
     // 회원: 결제 준비 - 금액은 서버가 계산하고, 주문번호를 발급해 READY로 저장
     @Transactional
-    public PaymentReadyDto ready(LoginUser loginUser, Long recordId) {
+    public PaymentReadyDto ready(LoginUser loginUser, Long recordId, Long memberCouponId) {
         MemberEntity member = findLoginMember(loginUser);
+        if (recordId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주차 기록 ID가 필요합니다.");
+        parkingRecordRepository.lockForSettlement(recordId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ParkingRecordEntity record = findMyOpenRecord(member, recordId);
+        if (memberCouponId != null) {
+            var previous = paymentRepository.findFirstByRecord_RecordIdAndMemberCouponIdAndStatusOrderByPaidUntilDesc(recordId, memberCouponId, PaymentStatus.DONE);
+            if (previous.isPresent()) {
+                if (!previous.get().getMember().getMemberId().equals(member.getMemberId())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내 쿠폰 정산만 조회할 수 있습니다.");
+                }
+                return PaymentReadyDto.from(previous.get(), "member-" + member.getMemberId());
+            }
+        }
 
         if (paymentRepository.existsByRecord_RecordIdAndStatus(recordId, PaymentStatus.PROCESSING)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이 주차 기록은 결제 승인 중입니다. 잠시 후 다시 확인해 주세요.");
@@ -96,15 +108,24 @@ public class PaymentService {
         // 결제창을 열었다가 닫은 이전 READY는 FAILED로 정리 (한 기록에 진행 중 결제는 하나만)
         paymentRepository.expireReady(recordId, now);
 
-        PaymentEntity payment = paymentRepository.save(PaymentEntity.builder()
+        var coupon = memberCouponId == null ? null : couponService.usable(memberCouponId, member.getMemberId(), now.toInstant(java.time.ZoneOffset.ofHours(9)));
+        PaymentEntity payment = paymentRepository.saveAndFlush(PaymentEntity.builder()
                 .orderId("CHAGOK-" + UUID.randomUUID())           // 토스 주문번호 규칙: 영문·숫자·-·_ 6~64자
                 .orderName("차곡 주차요금 " + fee.getPlateNumber())
                 .record(record)
                 .member(member)
-                .amount(fee.getAmount())
+                .amount(coupon == null ? fee.getAmount() : 0)
+                .originalAmount(fee.getAmount())
+                .discountAmount(coupon == null ? 0 : fee.getAmount())
+                .memberCouponId(memberCouponId)
                 .paidUntil(now)                                    // 이 시각까지의 요금
                 .status(PaymentStatus.READY)
                 .build());
+        if (coupon != null) {
+            couponService.consume(coupon, payment.getPaymentId(), now.toInstant(java.time.ZoneOffset.ofHours(9)));
+            payment.markDone(null, now); // zero-won settlement: no PG call
+            refreshPaymentState(record);
+        }
         return PaymentReadyDto.from(payment, "member-" + member.getMemberId());
     }
 
@@ -122,7 +143,10 @@ public class PaymentService {
         }
 
         // 1단계: READY → PROCESSING (동시에 와도 1을 받는 요청 하나만 진행)
-        Integer changed = transactionTemplate.execute(status -> paymentRepository.markProcessing(orderId, now()));
+        Integer changed = transactionTemplate.execute(status -> {
+            parkingRecordRepository.lockForSettlement(payment.getRecord().getRecordId()).orElseThrow();
+            return paymentRepository.markProcessing(orderId, now());
+        });
         if (changed == null || changed == 0) {
             PaymentEntity latest = findMyPayment(member, orderId);
             if (latest.isDone()) {
@@ -166,6 +190,20 @@ public class PaymentService {
         }
         if (payment.getStatus() == PaymentStatus.CANCELED) {
             return PaymentDto.from(payment); // 이미 취소됨 (멱등)
+        }
+        if (payment.getMemberCouponId() != null && payment.getAmount() == 0) {
+            return transactionTemplate.execute(status -> {
+                parkingRecordRepository.lockForSettlement(payment.getRecord().getRecordId()).orElseThrow();
+                PaymentEntity latest = paymentRepository.findByOrderId(orderId).orElseThrow();
+                if (!latest.isDone()) return PaymentDto.from(latest);
+                if (latest.getRecord().getExitTime() != null) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "출차한 무료쿠폰 정산은 취소할 수 없습니다.");
+                }
+                couponService.restore(latest.getMemberCouponId(), latest.getPaymentId());
+                latest.markCanceled("무료쿠폰 정산 취소", now());
+                refreshPaymentState(latest.getRecord());
+                return PaymentDto.from(latest);
+            });
         }
         String cancelReason = (reason == null || reason.isBlank()) ? "관리자 취소" : reason.trim();
 
@@ -291,7 +329,7 @@ public class PaymentService {
         paymentRepository.flush(); // 방금 바꾼 결제 상태를 합계 쿼리에 반영
         int paid = paymentRepository.sumDoneAmount(record.getRecordId());
         if (record.getExitTime() == null) {
-            record.setPaymentState(paid > 0 ? PaymentState.PAID : PaymentState.UNPAID);
+            record.setPaymentState(paid > 0 ? PaymentState.PAID : paymentRepository.sumDoneDiscount(record.getRecordId()) > 0 ? PaymentState.FREE : PaymentState.UNPAID);
             return;
         }
         Integer finalFee = record.getFeeAmount();
@@ -316,7 +354,12 @@ public class PaymentService {
                 .map(PaymentEntity::getPaidUntil)
                 .filter(paidUntil -> !now.isAfter(paidUntil.plusMinutes(policy.getExitGraceMinutes())))
                 .orElse(now);
-        return feeCalculator.calculate(record, member, policy, calcAt, alreadyPaid);
+        FeeDto base = feeCalculator.calculate(record, member, policy, calcAt, alreadyPaid);
+        int due = Math.max(0, base.getAmount() - paymentRepository.sumDoneDiscount(record.getRecordId()));
+        return FeeDto.builder().recordId(base.getRecordId()).plateNumber(base.getPlateNumber())
+                .entryTime(base.getEntryTime()).calculatedAt(base.getCalculatedAt()).parkedMinutes(base.getParkedMinutes())
+                .freeMinutes(base.getFreeMinutes()).chargedMinutes(base.getChargedMinutes()).amount(due)
+                .paymentState(due > 0 ? PaymentState.UNPAID : alreadyPaid > 0 ? PaymentState.PAID : PaymentState.FREE).build();
     }
 
     // 기본 요금 (DB에 저장하지 않고 계산에만 사용)

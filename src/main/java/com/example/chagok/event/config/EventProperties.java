@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties(prefix = "app.event")
 public record EventProperties(
-        @DefaultValue("차곡 테스트 쿠폰") String defaultName,
+        @DefaultValue("차곡 무료주차쿠폰") String defaultName,
         @DefaultValue("3") int defaultQuantity,
         @DefaultValue("1000") int queueCapacity,
         @DefaultValue("3") int workerThreads,

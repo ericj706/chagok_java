@@ -142,6 +142,8 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers("/api/event", "/api/event/**")
                         .hasRole("MEMBER")
+                        .requestMatchers(HttpMethod.GET, "/api/parking/stream")
+                        .hasRole("MEMBER")
                         // 지점 생성·삭제는 샘플 SQL로 관리합니다.
                         .requestMatchers("/post_branch", "/delete_branch")
                         .denyAll()

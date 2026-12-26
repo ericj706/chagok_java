@@ -40,6 +40,7 @@ import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.branch.model.entity.BranchEntity;
 import com.example.chagok.branch.repository.BranchRepository;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 import com.example.chagok.parking_seat.model.entity.OccupancyStatus;
 import com.example.chagok.parking_seat.model.entity.SeatEntity;
 import com.example.chagok.parking_seat.repository.SeatRepository;
@@ -70,6 +71,7 @@ public class WookPersistenceV2Service {
     private final WookAnalysisResultV2Repository analysisResultRepository;
     private final WookZoneLayoutV2Repository zoneLayoutRepository;
     private final JsonMapper jsonMapper;
+    private final ParkingChangeNotifier parkingChanges;
 
     @Transactional(readOnly = true)
     public ZoneContextData loadAuthorizedZoneContext(LoginUser loginUser, Long zoneId) {
@@ -270,6 +272,7 @@ public class WookPersistenceV2Service {
         // 6) 같은 트랜잭션에서 대상 주차면을 OCCUPIED와 감지 시각으로 반영한다.
         targetSeat.updateOccupancy(OccupancyStatus.OCCUPIED, now);
         seatRepository.saveAndFlush(targetSeat);
+        parkingChanges.changed(targetSeat.getZone().getFloor().getBranch().getBranchId());
 
         String saveStatus = createdNew ? "SAVED" : "UPDATED";
         String saveReason = "OPERATIONAL_" + saveStatus + "_OCCUPIED";
@@ -873,6 +876,7 @@ public class WookPersistenceV2Service {
                 record.setStatus(RecordStatus.PARKED);
                 targetSeat.updateOccupancy(OccupancyStatus.OCCUPIED, now);
                 seatRepository.saveAndFlush(targetSeat);
+                parkingChanges.changed(targetSeat.getZone().getFloor().getBranch().getBranchId());
             }
             case "WRONG_PARKING" -> {
                 if (cmd.seatIds() != null && cmd.seatIds().size() == 1) {

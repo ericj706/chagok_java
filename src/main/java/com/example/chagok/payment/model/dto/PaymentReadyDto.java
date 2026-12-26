@@ -14,6 +14,10 @@ import com.example.chagok.payment.model.entity.PaymentEntity;
 @AllArgsConstructor
 public class PaymentReadyDto {
 
+    private Long memberCouponId;
+    private int discountAmount;
+    private int originalAmount;
+    private boolean settled;
     private String orderId;       // 주문번호 = 멱등키 (서버 발급)
     private String orderName;     // 결제창에 보이는 이름 (예: 차곡 주차요금 12가3456)
     private int amount;           // 서버가 계산한 금액
@@ -21,6 +25,10 @@ public class PaymentReadyDto {
 
     public static PaymentReadyDto from(PaymentEntity payment, String customerKey) {
         return PaymentReadyDto.builder()
+                .memberCouponId(payment.getMemberCouponId())
+                .discountAmount(payment.getDiscountAmount() == null ? 0 : payment.getDiscountAmount())
+                .originalAmount(payment.getOriginalAmount() == null ? payment.getAmount() : payment.getOriginalAmount())
+                .settled(payment.isDone())
                 .orderId(payment.getOrderId())
                 .orderName(payment.getOrderName())
                 .amount(payment.getAmount())

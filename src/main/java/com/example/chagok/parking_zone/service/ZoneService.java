@@ -2,6 +2,7 @@ package com.example.chagok.parking_zone.service;
 
 import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 import com.example.chagok.parking_floor.model.entity.FloorEntity;
 import com.example.chagok.parking_zone.model.entity.ZoneEntity;
 import com.example.chagok.parking_zone.repository.ZoneRepository;
@@ -26,6 +27,7 @@ public class ZoneService {
     private final ZoneRepository zoneRepository;
     private final EntityManager entityManager;
     private final AccessChecker accessChecker;
+    private final ParkingChangeNotifier parkingChanges;
 
     // 층과 입력값, 이름 중복을 확인한 뒤 구역을 저장합니다.
     @Transactional
@@ -123,6 +125,7 @@ public class ZoneService {
     // 구역을 DB에 저장하고 제약 조건 위반을 409 오류로 처리합니다.
     private ZoneDto saveZone(ZoneEntity zone) {
         try {
+            parkingChanges.changed(zone.getFloor().getBranch().getBranchId());
             return ZoneDto.from(zoneRepository.saveAndFlush(zone));
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "구역명 중복 또는 연결된 층을 확인해 주세요.", exception);

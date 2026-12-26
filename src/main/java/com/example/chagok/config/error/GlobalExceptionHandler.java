@@ -48,6 +48,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "요청 본문(JSON) 형식이 올바르지 않습니다.", request);
     }
 
+    @ExceptionHandler({org.springframework.data.redis.RedisConnectionFailureException.class,
+            org.springframework.data.redis.RedisSystemException.class,
+            org.springframework.dao.QueryTimeoutException.class})
+    public ResponseEntity<ApiErrorResponse> handleRedisUnavailable(RuntimeException error, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "저장소 응답이 지연되거나 연결할 수 없습니다. 잠시 후 처리 상태를 다시 확인해주세요.", request);
+    }
+
     // DB 제약 조건 위반 → 409
     // 같은 아이디로 동시에 가입하는 경우, 500(서버 에러)이 아니라 409+안내문구(사용자 요청 오류) 출력
     @ExceptionHandler(DataIntegrityViolationException.class)

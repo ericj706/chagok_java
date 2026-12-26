@@ -38,6 +38,7 @@ import com.example.chagok.vehicle.model.entity.VehicleEntity;
 import com.example.chagok.vehicle.repository.VehicleRepository;
 import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 import com.example.chagok.register.repository.RegisterRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -55,6 +56,7 @@ public class ParkingRecordService {
     private final AccessChecker accessChecker;
     private final RegisterRepository registerRepository;
     private final NotificationService notificationService;
+    private final ParkingChangeNotifier parkingChanges;
     private final PaymentService paymentService; // 출차 때 정산 확인
 
     // 30. 주차기록 추가 (입차)
@@ -229,6 +231,7 @@ public class ParkingRecordService {
         // 차마다 X, 영상 하나당 한 번 -> 영상 하나에 차 5대일 때 신호 5번 가는 걸 방지
         if (results.stream().anyMatch(r -> r.recordId() != null)) {
             notificationService.signalBranchAdmins(branch.getBranchId(), NotificationService.PARKING_CHANGED);
+            parkingChanges.changed(branch.getBranchId());
         }
 
         return results;

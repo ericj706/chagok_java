@@ -18,6 +18,10 @@ import com.example.chagok.payment.model.entity.PaymentStatus;
 public class PaymentDto {
 
     private Long paymentId;
+    private Long memberCouponId;
+    private int discountAmount;
+    private int originalAmount;
+    private boolean settled;
     private String orderId;
     private Long recordId;
     private String plateNumber;
@@ -31,6 +35,10 @@ public class PaymentDto {
     public static PaymentDto from(PaymentEntity payment) {
         return PaymentDto.builder()
                 .paymentId(payment.getPaymentId())
+                .memberCouponId(payment.getMemberCouponId())
+                .discountAmount(payment.getDiscountAmount() == null ? 0 : payment.getDiscountAmount())
+                .originalAmount(payment.getOriginalAmount() == null ? payment.getAmount() : payment.getOriginalAmount())
+                .settled(payment.isDone())
                 .orderId(payment.getOrderId())
                 .recordId(payment.getRecord().getRecordId())
                 .plateNumber(payment.getRecord().getVehicle().getPlateNumber())

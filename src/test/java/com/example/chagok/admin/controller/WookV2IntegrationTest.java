@@ -1316,6 +1316,12 @@ class WookV2IntegrationTest {
     })
     static class V2TestApplication {
         @Bean
+        com.example.chagok.parking_stream.ParkingChangeNotifier parkingChangeNotifier() {
+            return new com.example.chagok.parking_stream.ParkingChangeNotifier(
+                    mock(com.example.chagok.parking_stream.ParkingStreamService.class));
+        }
+
+        @Bean
         PlatformTransactionManager transactionManager() {
             return new ControllableTxManager();
         }

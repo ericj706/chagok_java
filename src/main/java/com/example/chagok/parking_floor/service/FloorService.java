@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.example.chagok.auth.service.AccessChecker;
 import com.example.chagok.config.jwt.LoginUser;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 
 // 층 생성·조회·수정·활성화 전환 로직
 @Service
@@ -28,6 +29,7 @@ public class FloorService {
     private final FloorRepository floorRepository;
     private final BranchRepository branchRepository;
     private final AccessChecker accessChecker;
+    private final ParkingChangeNotifier parkingChanges;
 
     // 5. 층 생성 (항상 활성 상태로 생성)
     @Transactional
@@ -46,7 +48,9 @@ public class FloorService {
         if (dto.getFloorType() == null) {
             dto.setFloorType(FloorType.NORMAL); // 기본값: 일반층
         }
-        return FloorDto.entityToDto(floorRepository.save(dto.dtoToEntity(branch)));
+        FloorDto result = FloorDto.entityToDto(floorRepository.save(dto.dtoToEntity(branch)));
+        parkingChanges.changed(branch.getBranchId());
+        return result;
     }
 
     // 6. 층 하나 불러오기
@@ -79,6 +83,7 @@ public class FloorService {
         if (dto.getFloorType() != null) floor.setFloorType(dto.getFloorType());
         if (dto.getDescription() != null) floor.setDescription(dto.getDescription());
 
+        parkingChanges.changed(floor.getBranch().getBranchId());
         return FloorDto.entityToDto(floorRepository.saveAndFlush(floor));
     }
 
@@ -91,6 +96,7 @@ public class FloorService {
         FloorEntity floor = findFloor(floorId);
         accessChecker.checkAdminBranch(loginUser, floor.getBranch().getBranchId()); // 자기 지점 층만 전환
         floor.setActive(active);
+        parkingChanges.changed(floor.getBranch().getBranchId());
         return FloorDto.entityToDto(floorRepository.saveAndFlush(floor));
     }
 

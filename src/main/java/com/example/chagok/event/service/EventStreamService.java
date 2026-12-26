@@ -56,11 +56,15 @@ public class EventStreamService {
         connection.emitter.onCompletion(() -> remove(connection));
         connection.emitter.onTimeout(() -> close(connection));
         connection.emitter.onError(error -> remove(connection));
-        if (!dispatch(connection, repository.getStatus(memberId))) {
+        try {
+            if (dispatch(connection, repository.getStatus(memberId))) return connection.emitter;
             close(connection);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "실시간 연결이 혼잡합니다. 잠시 후 다시 연결해주세요.");
+        } catch (RuntimeException error) {
+            // Redis 조회 실패 시에도 미완성 연결을 지워 재연결 한도를 소모하지 않습니다.
+            close(connection);
+            throw error;
         }
-        return connection.emitter;
     }
 
     protected SseEmitter createEmitter() {

@@ -28,10 +28,13 @@ import com.example.chagok.event.model.dto.EventResponse;
 import com.example.chagok.event.model.dto.QueueResponse;
 
 @Repository
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.event.queue-store", havingValue="memory", matchIfMissing=true)
 public class InMemoryEventRepository implements EventRepository {
+    private final com.example.chagok.coupon.CouponService coupons;
     private final EventProperties properties;
     private final Clock clock;
     private final ReentrantLock lock = new ReentrantLock();
+    private final ReentrantLock lifecycleLock = new ReentrantLock();
     private final Condition workChanged = lock.newCondition();
     private final ArrayBlockingQueue<Participation> queue;
     // Map을 포함한 모든 상태는 같은 lock 안에서만 읽고 수정합니다.
@@ -49,7 +52,8 @@ public class InMemoryEventRepository implements EventRepository {
     private Instant startedAt;
     private Instant endedAt;
 
-    public InMemoryEventRepository(EventProperties properties, @Qualifier("eventClock") Clock clock) {
+    public InMemoryEventRepository(EventProperties properties, @Qualifier("eventClock") Clock clock, com.example.chagok.coupon.CouponService coupons) {
+        this.coupons = coupons;
         this.properties = properties;
         this.clock = clock;
         name = properties.defaultName();
@@ -62,28 +66,27 @@ public class InMemoryEventRepository implements EventRepository {
         if (eventName == null || eventName.isBlank() || quantity < 1 || quantity > 100_000) {
             throw new IllegalArgumentException("이벤트 이름과 수량이 올바르지 않습니다.");
         }
-        lock.lock();
+        lifecycleLock.lock();
         try {
-            if (eventStatus == EventStatus.OPEN) {
-                return eventSnapshot(); // 중복 시작은 기존 회차를 초기화하지 않습니다.
-            }
-            queue.clear();
-            processing.clear();
-            participants.clear();
-            eventId = UUID.randomUUID().toString();
-            name = eventName;
-            totalQuantity = quantity;
-            issuedQuantity = 0;
-            nextTicketNumber = 0;
-            eventStatus = EventStatus.OPEN;
-            endReason = null;
-            startedAt = clock.instant();
-            endedAt = null;
-            changed();
-            return eventSnapshot();
-        } finally {
-            lock.unlock();
-        }
+            lock.lock();
+            try {
+                if (eventStatus == EventStatus.OPEN) return eventSnapshot();
+                if (processing.values().stream().anyMatch(value -> value.issuing)) {
+                    throw new EventOperationException(Reason.NOT_WAITING, "발급 확정 중입니다. 완료 후 새 이벤트를 시작해주세요.");
+                }
+            } finally { lock.unlock(); }
+            String newId = UUID.randomUUID().toString();
+            Instant at = clock.instant();
+            coupons.createEvent(newId, eventName, quantity, at); // DB I/O never holds the queue lock
+            lock.lock();
+            try {
+                queue.clear(); processing.clear(); participants.clear();
+                eventId=newId; name=eventName; totalQuantity=quantity; issuedQuantity=0;
+                nextTicketNumber=0; eventStatus=EventStatus.OPEN; endReason=null;
+                startedAt=at; endedAt=null; changed();
+                return eventSnapshot();
+            } finally { lock.unlock(); }
+        } finally { lifecycleLock.unlock(); }
     }
 
     @Override
@@ -151,6 +154,7 @@ public class InMemoryEventRepository implements EventRepository {
             if (entry.status != QueueStatus.WAITING) {
                 throw new EventOperationException(Reason.NOT_WAITING, "현재 대기 중인 신청이 아닙니다.");
             }
+            if (entry.issuing) throw new EventOperationException(Reason.NOT_WAITING, "발급 확정 중에는 취소할 수 없습니다.");
             queue.remove(entry);
             processing.remove(entry.ticketNumber);
             entry.status = QueueStatus.CANCELLED;
@@ -190,12 +194,7 @@ public class InMemoryEventRepository implements EventRepository {
 
     @Override
     public Optional<QueueResponse> processNext() {
-        lock.lock();
-        try {
-            return reserveNext().flatMap(this::processNext);
-        } finally {
-            lock.unlock();
-        }
+        return reserveNext().flatMap(this::processNext);
     }
 
     @Override
@@ -219,7 +218,9 @@ public class InMemoryEventRepository implements EventRepository {
         lock.lock();
         try {
             if (!item.eventId().equals(eventId)) return;
-            Participation entry = processing.remove(item.ticketNumber());
+            Participation entry = processing.get(item.ticketNumber());
+            if (entry != null && entry.issuing) return;
+            processing.remove(item.ticketNumber());
             if (entry == null || entry.status != QueueStatus.WAITING) return;
             var waiting = new ArrayList<>(queue);
             waiting.add(entry);
@@ -259,7 +260,7 @@ public class InMemoryEventRepository implements EventRepository {
         try {
             Participation entry = participants.get(memberId);
             if (item.eventId().equals(eventId) && entry != null && entry.ticketNumber == item.ticketNumber()
-                    && entry.status == QueueStatus.WAITING) {
+                    && entry.status == QueueStatus.WAITING && !entry.issuing) {
                 queue.remove(entry);
                 processing.remove(entry.ticketNumber);
                 entry.status = QueueStatus.CANCELLED;
@@ -274,40 +275,52 @@ public class InMemoryEventRepository implements EventRepository {
 
     @Override
     public Optional<QueueResponse> processNext(WorkItem item) {
+        Participation entry;
+        Instant now = clock.instant();
         lock.lock();
         try {
-            if (!matchesReservation(item)) {
-                return Optional.empty();
-            }
-            Participation entry = processing.remove(item.ticketNumber());
-            Instant now = clock.instant();
-            entry.status = QueueStatus.ISSUED;
-            entry.issuedAt = now;
-            entry.couponCode = "TEST-" + eventId + "-" + entry.ticketNumber;
-            issuedQuantity++;
-            if (issuedQuantity == totalQuantity) {
-                finish(EventEndReason.SOLD_OUT, now);
-            }
+            if (!matchesReservation(item)) return Optional.empty();
+            entry=processing.get(item.ticketNumber());
+            if (entry.issuing) return Optional.empty();
+            entry.issuing=true;
             changed();
-            return Optional.of(snapshot(entry.memberId, positions(), eventSnapshot()));
-        } finally {
-            lock.unlock();
+        } finally { lock.unlock(); }
+        String code;
+        try {
+            code=coupons.issue(item.eventId(), entry.memberId, now);
+        } catch (RuntimeException error) {
+            lock.lock();
+            try {
+                entry.issuing=false;
+                if (eventStatus!=EventStatus.OPEN) {
+                    processing.remove(entry.ticketNumber);
+                    entry.status=QueueStatus.EVENT_ENDED;
+                }
+                changed();
+            } finally { lock.unlock(); }
+            throw error;
         }
+        lock.lock();
+        try {
+            processing.remove(item.ticketNumber()); entry.issuing=false;
+            entry.status=QueueStatus.ISSUED; entry.issuedAt=now; entry.couponCode=code;
+            issuedQuantity++;
+            if (issuedQuantity==totalQuantity && eventStatus==EventStatus.OPEN) finish(EventEndReason.SOLD_OUT,now);
+            changed();
+            return Optional.of(snapshot(entry.memberId,positions(),eventSnapshot()));
+        } finally { lock.unlock(); }
     }
 
     private void finish(EventEndReason reason, Instant now) {
-        eventStatus = EventStatus.ENDED;
-        endReason = reason;
-        endedAt = now;
-        QueueStatus terminal = reason == EventEndReason.SOLD_OUT ? QueueStatus.SOLD_OUT : QueueStatus.EVENT_ENDED;
-        for (Participation entry : queue) {
-            entry.status = terminal;
-        }
-        for (Participation entry : processing.values()) {
-            entry.status = terminal;
-        }
+        eventStatus=EventStatus.ENDED; endReason=reason; endedAt=now;
+        QueueStatus terminal=reason==EventEndReason.SOLD_OUT ? QueueStatus.SOLD_OUT : QueueStatus.EVENT_ENDED;
+        for (Participation entry:queue) entry.status=terminal;
         queue.clear();
-        processing.clear();
+        processing.entrySet().removeIf(value -> {
+            if (value.getValue().issuing) return false; // committing jobs must report their real DB outcome
+            value.getValue().status=terminal;
+            return true;
+        });
     }
 
     private void changed() {
@@ -352,6 +365,7 @@ public class InMemoryEventRepository implements EventRepository {
         private Instant issuedAt;
         private Instant cancelledAt;
         private String couponCode;
+        private boolean issuing;
 
         private Participation(long memberId, long ticketNumber, Instant joinedAt) {
             this.memberId = memberId;

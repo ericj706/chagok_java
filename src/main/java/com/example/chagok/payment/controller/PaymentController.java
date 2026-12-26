@@ -42,7 +42,7 @@ public class PaymentController {
     @PostMapping("/post_paymentReady")
     public ResponseEntity<PaymentReadyDto> postPaymentReady(@AuthenticationPrincipal LoginUser loginUser,
             @RequestBody ReadyRequest request) {
-        PaymentReadyDto ready = paymentService.ready(loginUser, request.recordId());
+        PaymentReadyDto ready = paymentService.ready(loginUser, request.recordId(), request.memberCouponId());
         return ResponseEntity.status(HttpStatus.CREATED).body(ready);
     }
 
@@ -84,7 +84,7 @@ public class PaymentController {
     }
 
     // 결제 준비 요청 본문
-    public record ReadyRequest(Long recordId) {
+    public record ReadyRequest(Long recordId, Long memberCouponId) {
     }
 
     // 결제 승인 요청 본문 (토스 결제창 성공 콜백에서 받은 값 그대로)

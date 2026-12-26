@@ -49,7 +49,7 @@ public class EventService {
         if (name.isBlank() || name.length() > 100 || quantity < 1 || quantity > 100_000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이벤트 이름은 1~100자, 수량은 1~100000이어야 합니다.");
         }
-        var result = repository.start(name, quantity);
+        var result = execute(() -> repository.start(name, quantity));
         streams.publish();
         return result;
     }
