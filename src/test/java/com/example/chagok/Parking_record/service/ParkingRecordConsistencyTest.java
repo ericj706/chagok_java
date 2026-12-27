@@ -27,6 +27,7 @@ import com.example.chagok.payment.service.PaymentService;
 import com.example.chagok.register.repository.RegisterRepository;
 import com.example.chagok.vehicle.model.entity.*;
 import com.example.chagok.vehicle.repository.VehicleRepository;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
 
 class ParkingRecordConsistencyTest {
     final ParkingRecordRepository records = mock(ParkingRecordRepository.class);
@@ -34,8 +35,17 @@ class ParkingRecordConsistencyTest {
     final SeatRepository seats = mock(SeatRepository.class);
     final VehicleRepository vehicles = mock(VehicleRepository.class);
     final NotificationService notifications = mock(NotificationService.class);
-    final ParkingRecordService service = new ParkingRecordService(records, branches, seats, vehicles,
-            mock(AccessChecker.class), mock(RegisterRepository.class), notifications, mock(PaymentService.class));
+    final ParkingRecordService service = new ParkingRecordService(
+            records,
+            branches,
+            seats,
+            vehicles,
+            mock(AccessChecker.class),
+            mock(RegisterRepository.class),
+            notifications,
+            mock(ParkingChangeNotifier.class),
+            mock(PaymentService.class)
+    );
     final LoginUser admin = new LoginUser(1L, LoginUser.ROLE_ADMIN);
     final BranchEntity branch = BranchEntity.builder().branchId(1L).build();
     final VehicleEntity car = new VehicleEntity("12가3456", null, VehicleType.NORMAL);
