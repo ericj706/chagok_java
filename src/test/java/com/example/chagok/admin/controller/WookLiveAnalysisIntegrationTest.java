@@ -98,6 +98,8 @@ import com.example.chagok.parking_seat.model.entity.OccupancyStatus;
 import com.example.chagok.parking_seat.model.entity.SeatEntity;
 import com.example.chagok.parking_seat.model.entity.SeatType;
 import com.example.chagok.parking_seat.repository.SeatRepository;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
+import com.example.chagok.parking_stream.ParkingStreamService;
 import com.example.chagok.parking_zone.model.entity.ZoneEntity;
 import com.example.chagok.parking_zone.repository.ZoneRepository;
 import com.example.chagok.vehicle.model.entity.VehicleEntity;
@@ -1895,6 +1897,11 @@ class WookLiveAnalysisIntegrationTest {
             GlobalExceptionHandler.class
     })
     static class LiveTestApplication {
+        @Bean
+        ParkingChangeNotifier parkingChangeNotifier() {
+            return new ParkingChangeNotifier(mock(ParkingStreamService.class));
+        }
+
         @Bean
         ControllableTxManager transactionManager() {
             return new ControllableTxManager();

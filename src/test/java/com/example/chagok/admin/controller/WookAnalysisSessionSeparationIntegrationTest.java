@@ -66,6 +66,8 @@ import com.example.chagok.parking_seat.model.entity.OccupancyStatus;
 import com.example.chagok.parking_seat.model.entity.SeatEntity;
 import com.example.chagok.parking_seat.model.entity.SeatType;
 import com.example.chagok.parking_seat.repository.SeatRepository;
+import com.example.chagok.parking_stream.ParkingChangeNotifier;
+import com.example.chagok.parking_stream.ParkingStreamService;
 import com.example.chagok.parking_zone.model.entity.ZoneEntity;
 import com.example.chagok.parking_zone.repository.ZoneRepository;
 import com.example.chagok.vehicle.repository.VehicleRepository;
@@ -325,6 +327,11 @@ class WookAnalysisSessionSeparationIntegrationTest {
             GlobalExceptionHandler.class
     })
     static class CombinedTestApp {
+        @Bean
+        ParkingChangeNotifier parkingChangeNotifier() {
+            return new ParkingChangeNotifier(mock(ParkingStreamService.class));
+        }
+
         @Bean PlatformTransactionManager transactionManager() { return new NoopTxManager(); }
         @Bean AdminRepository adminRepository() { return mock(AdminRepository.class); }
         @Bean BranchRepository branchRepository() { return mock(BranchRepository.class); }
