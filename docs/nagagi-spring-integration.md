@@ -89,4 +89,4 @@
 ## 3. DB 테이블 안내
 
 - 별도의 `nagagi_*` 테이블은 사용하지 않습니다.
-- 공용 FCM 발송 로그(`push_send_log`)와 구역 레이아웃(`parking_zone_layout`)은 `src/main/resources/sql/chagok_extra_tables.sql`에서 관리합니다.
+- 공용 FCM 발송 로그(`push_send_log`)와 구역 레이아웃(`parking_zone_layout`)은 생성용 `src/main/resources/sql/chagok_schema.sql`과 기존 DB용 `src/main/resources/sql/chagok_upgrade.sql`에 포함됩니다.

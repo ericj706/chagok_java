@@ -11,7 +11,7 @@
 - 대기열은 여전히 메모리. 발급 완료 쿠폰/이벤트/결제는 DB, 미발급 신청의 장애 복구는 미지원.
 
 ## DB 적용
-현재 ddl-auto=update이면 Spring 재시작 시 새 테이블/열을 추가합니다. 운영처럼 기존 테이블 변경을 직접 관리하면 src/main/resources/sql/chagok_coupon_upgrade.sql을 PostgreSQL에서 한 번 실행한 뒤 배포하세요. 데이터 삭제는 없습니다. 기존 TEST 쿠폰은 영속 이력이 없어 자동 이전하지 않습니다. 새 이벤트를 시작해 새 쿠폰을 발급하세요.
+현재 ddl-auto=update이면 Spring 재시작 시 새 테이블/열을 추가합니다. 운영처럼 기존 테이블 변경을 직접 관리하면 src/main/resources/sql/chagok_upgrade.sql을 PostgreSQL에서 한 번 실행한 뒤 배포하세요. 데이터 삭제는 없습니다. 기존 TEST 쿠폰은 영속 이력이 없어 자동 이전하지 않습니다. 새 이벤트를 시작해 새 쿠폰을 발급하세요.
 
 
 ## Python 연동
