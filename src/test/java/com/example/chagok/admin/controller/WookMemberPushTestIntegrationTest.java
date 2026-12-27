@@ -185,7 +185,7 @@ class WookMemberPushTestIntegrationTest {
     }
 
     @Test
-    void enforcesRealAdminAuthAndLocalProfileScope() throws Exception {
+    void enforcesRealAdminAuthAndDisablesToolsOutsideLocalByDefault() throws Exception {
         mvc.perform(get(BASE + "/members")).andExpect(status().isUnauthorized());
         mvc.perform(get(BASE + "/members").header(HttpHeaders.AUTHORIZATION, memberBearer))
                 .andExpect(status().isForbidden());
@@ -203,6 +203,37 @@ class WookMemberPushTestIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}"))
                     .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void enablesConfiguredAdminToolsOutsideLocalAndKeepsOtherLocalApisDisabled() throws Exception {
+        try (var production = startApp(true)) {
+            MockMvc productionMvc = mockMvc(production);
+            Optional<AdminEntity> currentAdmin = adminRepository.findById(ADMIN_ID);
+            when(production.getBean(AdminRepository.class).findById(ADMIN_ID))
+                    .thenReturn(currentAdmin);
+            when(production.getBean(WookMemberPushTestRepository.class)
+                    .findSelectableMembers(MemberStatus.WITHDRAWN)).thenReturn(List.of());
+
+            productionMvc.perform(get(BASE + "/members"))
+                    .andExpect(status().isUnauthorized());
+            productionMvc.perform(get(BASE + "/members").header(HttpHeaders.AUTHORIZATION, memberBearer))
+                    .andExpect(status().isForbidden());
+            productionMvc.perform(get(BASE + "/members").header(HttpHeaders.AUTHORIZATION, deletedAdminBearer))
+                    .andExpect(status().isUnauthorized());
+            productionMvc.perform(get(BASE + "/members").header(HttpHeaders.AUTHORIZATION, adminBearer))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("[]"));
+            productionMvc.perform(post(BASE + "/send").header(HttpHeaders.AUTHORIZATION, memberBearer)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+
+            assertThat(production.getBeansOfType(LocalPushTestController.class)).isEmpty();
+            productionMvc.perform(get("/api/admin/push/test/targets")
+                    .header(HttpHeaders.AUTHORIZATION, adminBearer))
+                    .andExpect(status().isNotFound());
+            verifyNoInteractions(production.getBean(FirebaseMessaging.class));
         }
     }
 
@@ -445,6 +476,10 @@ class WookMemberPushTestIntegrationTest {
     }
 
     private static AnnotationConfigWebApplicationContext startApp(String... profiles) {
+        return startApp(false, profiles);
+    }
+
+    private static AnnotationConfigWebApplicationContext startApp(boolean adminPushToolsEnabled, String... profiles) {
         var ctx = new AnnotationConfigWebApplicationContext();
         ctx.setServletContext(new MockServletContext());
         ctx.getEnvironment().setActiveProfiles(profiles);
@@ -452,6 +487,7 @@ class WookMemberPushTestIntegrationTest {
                 "jwt.secret", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                 "jwt.expiration-ms", "300000",
                 "app.push.firebase.project-id", "",
+                "app.push.admin-tools.enabled", adminPushToolsEnabled,
                 "TEST_PUSH_INSTALLATION_ID", "")));
         ctx.register(TestApplication.class);
         if (List.of(profiles).contains("no-firebase")) {

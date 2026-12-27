@@ -2,7 +2,7 @@ package com.example.chagok.admin.controller;
 
 import java.util.List;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,11 +19,12 @@ import com.example.chagok.admin.model.dto.WookMemberPushTestDtos.MemberPushConte
 import com.example.chagok.admin.model.dto.WookMemberPushTestDtos.MemberSearchItem;
 import com.example.chagok.admin.model.dto.WookMemberPushTestDtos.SendMemberPushRequest;
 import com.example.chagok.admin.service.WookMemberPushTestService;
+import com.example.chagok.config.AdminPushToolsCondition;
 import com.example.chagok.config.jwt.LoginUser;
 
 import lombok.RequiredArgsConstructor;
 
-@Profile("local")
+@Conditional(AdminPushToolsCondition.class)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/wook-push-test")
