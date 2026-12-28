@@ -1,8 +1,8 @@
 -- 차곡 전체 테이블 생성 SQL (PostgreSQL / pgvector)
 -- 빈 DB 전용: chagok_schema.sql -> chagok_sample.sql 순서로 실행합니다.
 -- 기존 RDS에는 chagok_upgrade.sql을 사용합니다. 이 파일은 데이터 초기화/샘플 입력을 하지 않습니다.
--- 기존 SQL 전체 + 현재 Spring 엔티티의 테이블/컬럼을 포함합니다.
--- report_rules, 영상 분석/출차/알림 이력 등 JPA 외 테이블도 유지합니다.
+-- 현재 사용하는 업무·푸시·보고서·챗봇 테이블을 포함합니다.
+-- wook_ 테이블은 wook_analysis_result_v2만 생성합니다.
 
 SET client_encoding = 'UTF8';
 BEGIN;
@@ -335,235 +335,6 @@ ALTER TABLE public.wook_analysis_result_v2 ALTER COLUMN analysis_record_id ADD G
     CACHE 1
 );
 
-CREATE TABLE public.wook_analysis_video_export (
-    export_id character varying(36) NOT NULL,
-    analysis_type character varying(16) NOT NULL,
-    session_id character varying(64) NOT NULL,
-    admin_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
-    result_hash character varying(64) NOT NULL,
-    status character varying(20) NOT NULL,
-    progress integer DEFAULT 0 NOT NULL,
-    output_file_path character varying(500),
-    output_size_bytes bigint,
-    download_filename character varying(120),
-    error_code character varying(80),
-    error_message character varying(500),
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    completed_at timestamp(6) without time zone,
-    expires_at timestamp(6) without time zone,
-    CONSTRAINT wook_analysis_video_export_analysis_type_check CHECK (((analysis_type)::text = ANY ((ARRAY['entry'::character varying, 'exit'::character varying])::text[]))),
-    CONSTRAINT wook_analysis_video_export_status_check CHECK (((status)::text = ANY ((ARRAY['QUEUED'::character varying, 'RENDERING'::character varying, 'READY'::character varying, 'FAILED'::character varying, 'EXPIRED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_exit_apply_log (
-    event_id character varying(36) NOT NULL,
-    session_id character varying(36) NOT NULL,
-    branch_id bigint NOT NULL,
-    floor_id bigint NOT NULL,
-    zone_id bigint NOT NULL,
-    analysis_vehicle_id character varying(64),
-    track_id character varying(64),
-    source_seq bigint NOT NULL,
-    source_event_key character varying(160) NOT NULL,
-    parking_record_id bigint,
-    vehicle_id bigint,
-    plate_number character varying(20),
-    seat_id bigint,
-    seat_no character varying(10),
-    detected_video_time_ms bigint,
-    confidence_json text,
-    version integer DEFAULT 1 NOT NULL,
-    apply_status character varying(20) NOT NULL,
-    before_record_status character varying(20),
-    after_record_status character varying(20),
-    before_seat_occupancy character varying(20),
-    after_seat_occupancy character varying(20),
-    before_vehicle_seat_id bigint,
-    after_vehicle_seat_id bigint,
-    failure_code character varying(80),
-    failure_reason character varying(500),
-    undo_request_id character varying(36),
-    undo_expected_version integer,
-    applied_at timestamp(6) without time zone NOT NULL,
-    undone_at timestamp(6) without time zone,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT wook_exit_apply_log_apply_status_check CHECK (((apply_status)::text = ANY ((ARRAY['APPLIED'::character varying, 'UNDONE'::character varying, 'FAILED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_exit_session (
-    session_id character varying(36) NOT NULL,
-    admin_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
-    floor_id bigint NOT NULL,
-    zone_id bigint NOT NULL,
-    zone_name character varying(10) NOT NULL,
-    status character varying(20) NOT NULL,
-    initial_snapshot_json text NOT NULL,
-    vehicles_json text,
-    processed_frames integer DEFAULT 0 NOT NULL,
-    total_frames integer,
-    processed_until_ms bigint,
-    duration_ms bigint,
-    last_event_seq bigint DEFAULT 0 NOT NULL,
-    error_code character varying(80),
-    error_message character varying(500),
-    media_path character varying(500),
-    media_content_type character varying(100),
-    media_size_bytes bigint,
-    timeline_path character varying(500),
-    timeline_size_bytes bigint,
-    media_expires_at timestamp(6) without time zone,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    finished_at timestamp(6) without time zone,
-    CONSTRAINT wook_exit_session_status_check CHECK (((status)::text = ANY ((ARRAY['VALIDATING'::character varying, 'ANALYZING'::character varying, 'COMPLETED'::character varying, 'FAILED'::character varying, 'CANCELED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_notice_delivery (
-    delivery_id bigint NOT NULL,
-    send_id character varying(36) NOT NULL,
-    member_id bigint NOT NULL,
-    member_name character varying(50) NOT NULL,
-    member_login_id character varying(50) NOT NULL,
-    installation_id uuid NOT NULL,
-    platform character varying(10) NOT NULL,
-    status character varying(20) NOT NULL,
-    error_code character varying(50),
-    error_message character varying(255),
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT wook_notice_delivery_platform_check CHECK (((platform)::text = ANY ((ARRAY['ANDROID'::character varying, 'WEB'::character varying])::text[]))),
-    CONSTRAINT wook_notice_delivery_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'DISPATCHING'::character varying, 'ACCEPTED'::character varying, 'FAILED'::character varying, 'SKIPPED'::character varying, 'UNKNOWN'::character varying])::text[])))
-);
-
-ALTER TABLE public.wook_notice_delivery ALTER COLUMN delivery_id ADD GENERATED BY DEFAULT AS IDENTITY (
-    SEQUENCE NAME public.wook_notice_delivery_delivery_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-CREATE TABLE public.wook_notice_recipient_set (
-    recipient_set_id character varying(36) NOT NULL,
-    admin_id bigint NOT NULL,
-    selection_mode character varying(20) NOT NULL,
-    filter_keyword character varying(100),
-    selected_member_count integer NOT NULL,
-    target_device_count integer NOT NULL,
-    no_device_member_count integer NOT NULL,
-    snapshot_json text NOT NULL,
-    expires_at timestamp(6) without time zone NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT wook_notice_recipient_set_selection_mode_check CHECK (((selection_mode)::text = ANY ((ARRAY['EXPLICIT'::character varying, 'ALL_FILTERED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_notice_send_job (
-    send_id character varying(36) NOT NULL,
-    admin_id bigint NOT NULL,
-    request_id character varying(36) NOT NULL,
-    request_hash character varying(64) NOT NULL,
-    recipient_set_id character varying(36) NOT NULL,
-    title character varying(100) NOT NULL,
-    body character varying(500) NOT NULL,
-    state character varying(20) NOT NULL,
-    selected_member_count integer NOT NULL,
-    target_device_count integer NOT NULL,
-    accepted_device_count integer DEFAULT 0 NOT NULL,
-    failed_device_count integer DEFAULT 0 NOT NULL,
-    skipped_device_count integer DEFAULT 0 NOT NULL,
-    unknown_device_count integer DEFAULT 0 NOT NULL,
-    no_device_member_count integer NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    completed_at timestamp(6) without time zone,
-    CONSTRAINT wook_notice_send_job_state_check CHECK (((state)::text = ANY ((ARRAY['QUEUED'::character varying, 'PROCESSING'::character varying, 'COMPLETED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_parking_audit (
-    audit_id bigint NOT NULL,
-    event_type character varying(40) NOT NULL,
-    request_id character varying(36),
-    record_id bigint,
-    vehicle_id bigint,
-    plate_number character varying(20),
-    branch_id bigint NOT NULL,
-    branch_name character varying(50) NOT NULL,
-    floor_id bigint,
-    floor_name character varying(10),
-    zone_id bigint,
-    zone_name character varying(10),
-    seat_id bigint,
-    seat_no character varying(10),
-    admin_id bigint NOT NULL,
-    admin_name character varying(50) NOT NULL,
-    reason character varying(200),
-    before_record_status character varying(20),
-    after_record_status character varying(20),
-    before_seat_occupancy character varying(20),
-    after_seat_occupancy character varying(20),
-    processed_at timestamp(6) without time zone NOT NULL
-);
-
-ALTER TABLE public.wook_parking_audit ALTER COLUMN audit_id ADD GENERATED BY DEFAULT AS IDENTITY (
-    SEQUENCE NAME public.wook_parking_audit_audit_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-CREATE TABLE public.wook_parking_idempotency (
-    idempotency_id bigint NOT NULL,
-    admin_id bigint NOT NULL,
-    scope character varying(40) NOT NULL,
-    request_id character varying(36) NOT NULL,
-    request_hash character varying(64) NOT NULL,
-    response_json text NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL
-);
-
-ALTER TABLE public.wook_parking_idempotency ALTER COLUMN idempotency_id ADD GENERATED BY DEFAULT AS IDENTITY (
-    SEQUENCE NAME public.wook_parking_idempotency_idempotency_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-CREATE TABLE public.wook_seat_photo_analysis (
-    analysis_id character varying(36) NOT NULL,
-    zone_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
-    admin_id bigint NOT NULL,
-    request_id character varying(36) NOT NULL,
-    request_hash character varying(64) NOT NULL,
-    base_revision bigint NOT NULL,
-    is_latest boolean NOT NULL,
-    status character varying(20) NOT NULL,
-    image_width integer,
-    image_height integer,
-    result_json text,
-    response_json text,
-    expires_at timestamp(6) without time zone NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT wook_seat_photo_analysis_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'READY'::character varying, 'FAILED'::character varying, 'APPLIED'::character varying])::text[])))
-);
-
-CREATE TABLE public.wook_zone_layout_v2 (
-    zone_id bigint NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    reference_height integer NOT NULL,
-    reference_width integer NOT NULL,
-    seats_json text NOT NULL,
-    revision bigint DEFAULT 1 NOT NULL
-);
-
 ALTER TABLE ONLY public.report_rules ALTER COLUMN rule_id SET DEFAULT nextval('public.report_rules_rule_id_seq'::regclass);
 
 ALTER TABLE ONLY public.admin
@@ -623,24 +394,6 @@ ALTER TABLE ONLY public.register
 ALTER TABLE ONLY public.wook_analysis_result_v2
     ADD CONSTRAINT uk_wook_analysis_v2_session_vehicle UNIQUE (session_id, analysis_vehicle_id);
 
-ALTER TABLE ONLY public.wook_exit_apply_log
-    ADD CONSTRAINT uk_wook_exit_apply_session_event_key UNIQUE (session_id, source_event_key);
-
-ALTER TABLE ONLY public.wook_exit_apply_log
-    ADD CONSTRAINT uk_wook_exit_apply_session_seq UNIQUE (session_id, source_seq);
-
-ALTER TABLE ONLY public.wook_notice_delivery
-    ADD CONSTRAINT uk_wook_notice_delivery_send_install UNIQUE (send_id, installation_id);
-
-ALTER TABLE ONLY public.wook_notice_send_job
-    ADD CONSTRAINT uk_wook_notice_send_admin_request UNIQUE (admin_id, request_id);
-
-ALTER TABLE ONLY public.wook_parking_idempotency
-    ADD CONSTRAINT uk_wook_parking_idem_admin_scope_req UNIQUE (admin_id, scope, request_id);
-
-ALTER TABLE ONLY public.wook_seat_photo_analysis
-    ADD CONSTRAINT uk_wook_photo_analysis_admin_req UNIQUE (admin_id, request_id);
-
 ALTER TABLE ONLY public.vehicle
     ADD CONSTRAINT ukavfc6x9pcl38sop7lqocxppbb UNIQUE (plate_number);
 
@@ -659,36 +412,6 @@ ALTER TABLE ONLY public.vehicle
 ALTER TABLE ONLY public.wook_analysis_result_v2
     ADD CONSTRAINT wook_analysis_result_v2_pkey PRIMARY KEY (analysis_record_id);
 
-ALTER TABLE ONLY public.wook_analysis_video_export
-    ADD CONSTRAINT wook_analysis_video_export_pkey PRIMARY KEY (export_id);
-
-ALTER TABLE ONLY public.wook_exit_apply_log
-    ADD CONSTRAINT wook_exit_apply_log_pkey PRIMARY KEY (event_id);
-
-ALTER TABLE ONLY public.wook_exit_session
-    ADD CONSTRAINT wook_exit_session_pkey PRIMARY KEY (session_id);
-
-ALTER TABLE ONLY public.wook_notice_delivery
-    ADD CONSTRAINT wook_notice_delivery_pkey PRIMARY KEY (delivery_id);
-
-ALTER TABLE ONLY public.wook_notice_recipient_set
-    ADD CONSTRAINT wook_notice_recipient_set_pkey PRIMARY KEY (recipient_set_id);
-
-ALTER TABLE ONLY public.wook_notice_send_job
-    ADD CONSTRAINT wook_notice_send_job_pkey PRIMARY KEY (send_id);
-
-ALTER TABLE ONLY public.wook_parking_audit
-    ADD CONSTRAINT wook_parking_audit_pkey PRIMARY KEY (audit_id);
-
-ALTER TABLE ONLY public.wook_parking_idempotency
-    ADD CONSTRAINT wook_parking_idempotency_pkey PRIMARY KEY (idempotency_id);
-
-ALTER TABLE ONLY public.wook_seat_photo_analysis
-    ADD CONSTRAINT wook_seat_photo_analysis_pkey PRIMARY KEY (analysis_id);
-
-ALTER TABLE ONLY public.wook_zone_layout_v2
-    ADD CONSTRAINT wook_zone_layout_v2_pkey PRIMARY KEY (zone_id);
-
 CREATE INDEX idx_notification_admin ON public.notification USING btree (admin_id, notification_id);
 
 CREATE INDEX idx_parking_seat_zone_retired ON public.parking_seat USING btree (zone_id, retired_at);
@@ -701,55 +424,13 @@ CREATE INDEX idx_wook_analysis_v2_record ON public.wook_analysis_result_v2 USING
 
 CREATE INDEX idx_wook_analysis_v2_session ON public.wook_analysis_result_v2 USING btree (session_id, entry_order);
 
-CREATE INDEX idx_wook_exit_apply_session_order ON public.wook_exit_apply_log USING btree (session_id, applied_at, source_seq);
-
-CREATE INDEX idx_wook_exit_session_media_expires ON public.wook_exit_session USING btree (media_expires_at) WHERE ((media_path IS NOT NULL) OR (timeline_path IS NOT NULL));
-
-CREATE INDEX idx_wook_exit_session_owner_created ON public.wook_exit_session USING btree (admin_id, branch_id, created_at DESC);
-
-CREATE INDEX idx_wook_export_lookup ON public.wook_analysis_video_export USING btree (analysis_type, session_id, result_hash, status, created_at DESC);
-
-CREATE INDEX idx_wook_export_status_expires ON public.wook_analysis_video_export USING btree (status, expires_at);
-
-CREATE INDEX idx_wook_notice_delivery_send_member ON public.wook_notice_delivery USING btree (send_id, member_id, delivery_id);
-
-CREATE INDEX idx_wook_notice_recipient_set_admin ON public.wook_notice_recipient_set USING btree (admin_id, created_at DESC);
-
-CREATE INDEX idx_wook_notice_send_admin_created ON public.wook_notice_send_job USING btree (admin_id, created_at DESC);
-
-CREATE INDEX idx_wook_parking_audit_branch_processed ON public.wook_parking_audit USING btree (branch_id, event_type, processed_at DESC);
-
-CREATE INDEX idx_wook_parking_audit_record_event ON public.wook_parking_audit USING btree (record_id, event_type, processed_at DESC);
-
-CREATE INDEX idx_wook_photo_analysis_zone_latest ON public.wook_seat_photo_analysis USING btree (zone_id, is_latest, created_at DESC);
-
 CREATE UNIQUE INDEX ux_parking_seat_active_zone_no ON public.parking_seat USING btree (zone_id, seat_no) WHERE (retired_at IS NULL);
-
-CREATE UNIQUE INDEX ux_wook_exit_apply_session_record_active ON public.wook_exit_apply_log USING btree (session_id, parking_record_id) WHERE ((parking_record_id IS NOT NULL) AND ((apply_status)::text = ANY ((ARRAY['APPLIED'::character varying, 'UNDONE'::character varying])::text[])));
 
 ALTER TABLE ONLY public.payment
     ADD CONSTRAINT fk4pswry4r5sx6j57cdeulh1hx8 FOREIGN KEY (member_id) REFERENCES public.member(member_id);
 
 ALTER TABLE ONLY public.vehicle
     ADD CONSTRAINT fk6keyjwmpjeenexmahx2r6nl6p FOREIGN KEY (seat_id) REFERENCES public.parking_seat(seat_id);
-
-ALTER TABLE ONLY public.wook_exit_apply_log
-    ADD CONSTRAINT fk_wook_exit_apply_record FOREIGN KEY (parking_record_id) REFERENCES public.parking_record(record_id) ON DELETE SET NULL;
-
-ALTER TABLE ONLY public.wook_exit_apply_log
-    ADD CONSTRAINT fk_wook_exit_apply_session FOREIGN KEY (session_id) REFERENCES public.wook_exit_session(session_id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.wook_notice_delivery
-    ADD CONSTRAINT fk_wook_notice_delivery_send FOREIGN KEY (send_id) REFERENCES public.wook_notice_send_job(send_id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.wook_notice_send_job
-    ADD CONSTRAINT fk_wook_notice_send_recipient_set FOREIGN KEY (recipient_set_id) REFERENCES public.wook_notice_recipient_set(recipient_set_id);
-
-ALTER TABLE ONLY public.wook_parking_audit
-    ADD CONSTRAINT fk_wook_parking_audit_record FOREIGN KEY (record_id) REFERENCES public.parking_record(record_id) ON DELETE SET NULL;
-
-ALTER TABLE ONLY public.wook_seat_photo_analysis
-    ADD CONSTRAINT fk_wook_photo_analysis_zone FOREIGN KEY (zone_id) REFERENCES public.parking_zone(zone_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.parking_floor
     ADD CONSTRAINT fkcx4yj772728wkn5vow3xusqgy FOREIGN KEY (branch_id) REFERENCES public.branch(branch_id);
@@ -842,9 +523,6 @@ ALTER TABLE payment ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE public.wook_analysis_result_v2 ALTER COLUMN latest_version SET DEFAULT 0;
 ALTER TABLE public.wook_analysis_result_v2 ADD CONSTRAINT fk_wook_analysis_v2_record FOREIGN KEY (record_id) REFERENCES parking_record (record_id)
         ON DELETE SET NULL;
-ALTER TABLE public.wook_zone_layout_v2 ADD CONSTRAINT fk_wook_zone_layout_v2_zone FOREIGN KEY (zone_id) REFERENCES parking_zone (zone_id)
-        ON DELETE CASCADE;
-
 
 -- 테이블 버전 관리
 CREATE TABLE IF NOT EXISTS checkpoint_migrations (
