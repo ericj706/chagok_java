@@ -470,4 +470,60 @@ CREATE TABLE IF NOT EXISTS public.report_rules (
 
 ALTER TABLE public.wook_analysis_result_v2 ALTER COLUMN latest_version SET DEFAULT 0;
 
+-- 챗봇 검색 문서와 LangGraph 체크포인트: 기존 행과 마이그레이션 버전은 유지한다.
+-- checkpoint_migrations에는 수동 버전을 넣지 않는다. 후속 버전/인덱스는 배포된 PostgresSaver.setup()이 관리한다.
+-- 테이블 버전 관리
+CREATE TABLE IF NOT EXISTS public.checkpoint_migrations (
+    v INTEGER PRIMARY KEY
+);
+
+-- 대화방(thread_id)별 대화 상태
+CREATE TABLE IF NOT EXISTS public.checkpoints (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    parent_checkpoint_id TEXT,
+    type TEXT,
+    checkpoint JSONB NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id)
+);
+
+-- 메시지 등 실제 데이터
+CREATE TABLE IF NOT EXISTS public.checkpoint_blobs (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL,
+    version TEXT NOT NULL,
+    type TEXT NOT NULL,
+    blob BYTEA,             -- 처음엔 NOT NULL, 이후 ALTER로 해제
+    PRIMARY KEY (thread_id, checkpoint_ns, channel, version)
+);
+
+-- 단계별 중간 기록
+CREATE TABLE IF NOT EXISTS public.checkpoint_writes (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    type TEXT,
+    blob BYTEA NOT NULL,
+    task_path TEXT NOT NULL DEFAULT '',   -- 이후 ALTER로 추가
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id, task_id, idx)
+);
+
+CREATE TABLE IF NOT EXISTS public.rag_chunks (
+    id SERIAL PRIMARY KEY,
+    chunk_no INT,
+    content TEXT,
+    embedding public.vector(768)
+);
+
+-- 이전 버전 테이블이 이미 있는 경우 사용자 제공 구조의 변경분만 보완한다.
+ALTER TABLE public.checkpoint_blobs ALTER COLUMN blob DROP NOT NULL;
+ALTER TABLE public.checkpoint_writes
+    ADD COLUMN IF NOT EXISTS task_path TEXT NOT NULL DEFAULT '';
+
 COMMIT;

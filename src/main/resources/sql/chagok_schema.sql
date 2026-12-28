@@ -845,4 +845,55 @@ ALTER TABLE public.wook_analysis_result_v2 ADD CONSTRAINT fk_wook_analysis_v2_re
 ALTER TABLE public.wook_zone_layout_v2 ADD CONSTRAINT fk_wook_zone_layout_v2_zone FOREIGN KEY (zone_id) REFERENCES parking_zone (zone_id)
         ON DELETE CASCADE;
 
+
+-- 테이블 버전 관리
+CREATE TABLE IF NOT EXISTS checkpoint_migrations (
+    v INTEGER PRIMARY KEY
+);
+
+-- 대화방(thread_id)별 대화 상태
+CREATE TABLE IF NOT EXISTS checkpoints (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    parent_checkpoint_id TEXT,
+    type TEXT,
+    checkpoint JSONB NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id)
+);
+
+-- 메시지 등 실제 데이터
+CREATE TABLE IF NOT EXISTS checkpoint_blobs (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL,
+    version TEXT NOT NULL,
+    type TEXT NOT NULL,
+    blob BYTEA,             -- 처음엔 NOT NULL, 이후 ALTER로 해제
+    PRIMARY KEY (thread_id, checkpoint_ns, channel, version)
+);
+
+-- 단계별 중간 기록
+CREATE TABLE IF NOT EXISTS checkpoint_writes (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    type TEXT,
+    blob BYTEA NOT NULL,
+    task_path TEXT NOT NULL DEFAULT '',   -- 이후 ALTER로 추가
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id, task_id, idx)
+);
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS rag_chunks (
+    id SERIAL PRIMARY KEY,
+    chunk_no INT,
+    content TEXT,
+    embedding vector(768)
+);
+
 COMMIT;

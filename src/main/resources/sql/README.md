@@ -5,9 +5,9 @@
 
 | 파일 | 대상 | 역할 |
 |---|---|---|
-| [chagok_schema.sql](chagok_schema.sql) | 새 빈 PostgreSQL DB | 전체 29개 테이블 / 335개 컬럼, 시퀀스·PK·FK·CHECK·인덱스 생성. 데이터 입력 없음 |
+| [chagok_schema.sql](chagok_schema.sql) | 새 빈 PostgreSQL DB | 전체 34개 테이블 / 362개 컬럼, 시퀀스·PK·FK·CHECK·인덱스 생성. 데이터 입력 없음 |
 | [chagok_sample.sql](chagok_sample.sql) | 구조를 만든 빈 개발·시연 DB | 기존 데모 계정·지점·주차·결제 데이터와 AI 보고서 운영 규정 6개 입력 |
-| [chagok_upgrade.sql](chagok_upgrade.sql) | 기존 업무 테이블이 있는 RDS | 기존 데이터 유지, 추가 기능·쿠폰·결제 할인·푸시·레이아웃 구조 보완 |
+| [chagok_upgrade.sql](chagok_upgrade.sql) | 기존 업무 테이블이 있는 RDS | 기존 데이터 유지, 추가 기능·쿠폰·결제 할인·푸시·레이아웃·챗봇 구조 보완 |
 
 ## 새 DB / 시연 DB
 
@@ -50,6 +50,10 @@ psql -h RDS주소 -U 계정 -d chagok -v ON_ERROR_STOP=1 -f chagok_upgrade.sql
 |---|---:|
 | `admin` | 8 |
 | `branch` | 8 |
+| `checkpoint_blobs` | 6 |
+| `checkpoint_migrations` | 1 |
+| `checkpoint_writes` | 9 |
+| `checkpoints` | 7 |
 | `coupon_event` | 5 |
 | `fee_policy` | 10 |
 | `member` | 8 |
@@ -63,6 +67,7 @@ psql -h RDS주소 -U 계정 -d chagok -v ON_ERROR_STOP=1 -f chagok_upgrade.sql
 | `payment` | 18 |
 | `push_installation` | 5 |
 | `push_send_log` | 13 |
+| `rag_chunks` | 4 |
 | `register` | 8 |
 | `report_rules` | 4 |
 | `vehicle` | 6 |
@@ -77,7 +82,7 @@ psql -h RDS주소 -U 계정 -d chagok -v ON_ERROR_STOP=1 -f chagok_upgrade.sql
 | `wook_parking_idempotency` | 7 |
 | `wook_seat_photo_analysis` | 16 |
 | `wook_zone_layout_v2` | 6 |
-| **합계** | **335** |
+| **합계** | **362** |
 
 ## 자동 실행과 확인 범위
 
@@ -87,4 +92,7 @@ psql -h RDS주소 -U 계정 -d chagok -v ON_ERROR_STOP=1 -f chagok_upgrade.sql
 
 정리 전 SQL 전체의 테이블·컬럼 합집합과 현재 Spring 엔티티 18개의 컬럼을 정적으로 대조했습니다.
 외래키 대상, 샘플 INSERT 컬럼, 중복 인덱스 이름도 확인했습니다. 실제 DB 실행/배포 테스트는 하지 않았습니다.
-실제 RDS에만 수작업으로 추가한 구조 및 별도 Python 챗봇 DB의 `rag_chunks`/프레임워크 자동 생성 테이블은 원본 SQL에 없으므로 이 목록의 보장 범위가 아닙니다.
+사용자가 추가한 챗봇 5개 테이블을 생성용·기존 DB 업그레이드 SQL에 포함했습니다. Python이 연결하는 DB(`CHATBOT_DB_NAME`)에 적용해야 하며, 파일 저장이나 CD 실행만으로 운영 RDS에 반영되지 않습니다.
+기존 테이블과 행은 삭제하지 않고 `checkpoint_migrations`의 버전도 수동 입력하지 않습니다. 배포된 LangGraph의 `PostgresSaver.setup()`이 필요한 후속 마이그레이션과 인덱스를 관리합니다.
+`rag_chunks` 테이블 생성과 문서·임베딩 데이터 등록은 별도입니다. 이 SQL은 로컬 `mydb`의 문서나 대화 이력을 복사하지 않습니다.
+실제 RDS에만 수작업으로 추가한 다른 구조는 이 목록의 보장 범위가 아닙니다.
