@@ -124,7 +124,7 @@
   <tr>
     <td width="25%" align="center" valign="top">
       <h3>주차 지도</h3>
-      <img src="https://github.com/user-attachments/assets/9cd90f12-2811-4539-8982-8d8adea4a165"
+      <img width="476" height="865" alt="스크린샷 2026-12-30 111207" src="https://github.com/user-attachments/assets/fdb4d9b4-d9bc-45ec-b46c-1afd9df366b1"
            alt="주차 지도"
            width="100%">
       <br><br>
@@ -132,11 +132,19 @@
     </td>
     <td width="25%" align="center" valign="top">
       <h3>홈 화면</h3>
-      <img src="https://github.com/user-attachments/assets/6aa2c119-803c-4369-b29d-e0608d38c510"
+      <img width="476" height="865" alt="스크린샷 2026-12-30 111207" src="https://github.com/user-attachments/assets/0e1e5422-4a6c-43b1-b419-3819fc90fa16"
            alt="회원 홈 화면"
            width="100%">
       <br><br>
       등록 차량의 주차 요금과 멤버십 정보를 확인하고 사전 정산합니다.
+    </td>
+    <td width="25%" align="center" valign="top">
+      <h3>내 차량 찾기</h3>
+      <img width="479" height="860" alt="스크린샷 2026-12-30 111302" src="https://github.com/user-attachments/assets/d1120b74-732d-4555-ac93-3a61c0941084"
+           alt="내 차량 찾기"
+           width="100%">
+      <br><br>
+      입차 시 저장됐던 정보를 바탕으로 나의 차량을 주차한 위치를 알려줍니다.
     </td>
     <td width="25%" align="center" valign="top">
       <h3>AI 챗봇</h3>
@@ -148,7 +156,7 @@
     </td>
     <td width="25%" align="center" valign="top">
       <h3>쿠폰 이벤트</h3>
-      <img src="https://github.com/user-attachments/assets/7ccb175d-e35b-4189-9547-c37401359c6f"
+      <img width="536" height="867" alt="스크린샷 2026-12-30 111247" src="https://github.com/user-attachments/assets/a3a26a7f-edc2-43a2-b414-1ecd8de6f658"
            alt="쿠폰 이벤트"
            width="100%">
       <br><br>
