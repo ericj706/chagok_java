@@ -30,13 +30,13 @@
 
 1. [한눈에 보기](#overview)
 2. [서비스 화면](#screens)
-3. [주요 기능](#features)
-4. [입차부터 출차까지](#journey)
-5. [핵심 기술 구현](#engineering)
-6. [시스템 아키텍처](#architecture)
-7. [데이터베이스](#data)
-8. [기술 스택](#stack)
-9. [저장소와 API](#repositories)
+3. [기술 스택](#stack)
+4. [저장소와 API](#repositories)
+5. [시스템 아키텍처](#architecture)
+6. [데이터베이스](#data)
+7. [주요 기능](#features)
+8. [입차부터 출차까지](#journey)
+9. [핵심 기술 구현](#engineering)
 10. [팀 구성과 대표 코드](#team)
 
 </details>
@@ -137,6 +137,141 @@
     </td>
   </tr>
 </table>
+
+
+<a name="stack"></a>
+
+## 🧰 기술 스택
+
+| 분야 | 사용 기술 | 적용 범위 |
+|---|---|---|
+| 백엔드 | ![Java 21](https://img.shields.io/badge/Java_21-37314D?style=flat-square) ![Spring Boot 4.2.0](https://img.shields.io/badge/Spring_Boot_4.2.0-37314D?style=flat-square) ![JPA](https://img.shields.io/badge/JPA-37314D?style=flat-square) | 업무 검증과 트랜잭션 |
+| 인증 | ![Spring Security](https://img.shields.io/badge/Spring_Security-37314D?style=flat-square) ![BCrypt](https://img.shields.io/badge/BCrypt-37314D?style=flat-square) ![JWT](https://img.shields.io/badge/JWT-37314D?style=flat-square) | 관리자 쿠키와 회원 토큰 검증 |
+| 관리자 웹 | ![React 19](https://img.shields.io/badge/React_19-2253A1?style=flat-square) ![Vite](https://img.shields.io/badge/Vite-2253A1?style=flat-square) ![Axios](https://img.shields.io/badge/Axios-2253A1?style=flat-square) | 현황 조회와 SSE 연결 관리 |
+| 회원 앱 | ![Flutter](https://img.shields.io/badge/Flutter-AB490F?style=flat-square) ![Dart](https://img.shields.io/badge/Dart-AB490F?style=flat-square) | 차량 위치·요금·이벤트 상태 표시 |
+| 영상 | ![FastAPI](https://img.shields.io/badge/FastAPI-514584?style=flat-square) ![YOLO26](https://img.shields.io/badge/YOLO26-514584?style=flat-square) ![OpenCV](https://img.shields.io/badge/OpenCV-514584?style=flat-square) ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-514584?style=flat-square) | 사진 분석과 CPU 추론, 영상 추적 |
+| 챗봇 | ![Gemini](https://img.shields.io/badge/Gemini-514584?style=flat-square) ![LangGraph](https://img.shields.io/badge/LangGraph-514584?style=flat-square) ![pgvector](https://img.shields.io/badge/pgvector-514584?style=flat-square) | 규정 검색과 역할별 도구 호출 |
+| 저장 | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-38536F?style=flat-square) ![PostgresSaver](https://img.shields.io/badge/PostgresSaver-38536F?style=flat-square) | 업무 기록과 대화 상태 보관 |
+| 운영 | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-444D5C?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-444D5C?style=flat-square) ![AWS](https://img.shields.io/badge/AWS-444D5C?style=flat-square) | 자동 검사와 AWS 배포 |
+
+
+<a name="repositories"></a>
+
+## 📂 저장소와 API
+
+| 저장소 | 주요 진입점과 역할 |
+|---|---|
+| [chagok_java](https://github.com/limjunhee/chagok_java) | `src/main/java/com/example/chagok` · 인증, 업무 API, AI 중계 |
+| [main_project_react](https://github.com/jaeui777/main_project_react) | `src` · 관리자 화면과 알림 구독 |
+| [chagok_flutter](https://github.com/ericj706/chagok_flutter) | `lib/ui` · 회원 화면, `lib/state` · 앱 상태 |
+| [main_project_python](https://github.com/jaeui777/main_project_python) | `AppStart.py` · FastAPI 실행, `Service` · 분석과 챗봇 |
+| [chagok_deploy](https://github.com/ericj706/chagok_deploy) | `scripts/aws_deploy.py` · 배포 자동화, `infra` · 검사 환경 |
+
+<details>
+<summary>대표 Spring API와 컨트롤러 코드</summary>
+
+| 메서드 | 경로 | 처리 내용 | 인증 필터 |
+|---|---|---|---|
+| POST | `/api/plate/entry` | [입차 영상 저장 처리](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/Parking_record/controller/ParkingRecordController.java#L77) | 관리자 |
+| POST | `/api/plate/exit` | [출차 영상 정산](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/Parking_record/controller/ParkingRecordController.java#L84) | 관리자 |
+| POST | `/parking/seats/recognized` | [인식 면 등록](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/parking_seat/controller/SeatController.java#L39) | 로그인 |
+| GET | `/get_dashboard` | [지점 집계](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/dashboard/controller/DashboardController.java#L24) | 로그인 |
+| GET | `/subscribe_notification` | [SSE 구독](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/notification/controller/NotificationController.java#L29) | 로그인 |
+| POST | `/chatbot/user` | [질문](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/chatbot/controller/MemberChatbotController.java#L32) | 회원 |
+| POST | `/chatbot/admin/confirm` | [작업 승인](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/chatbot/controller/ChatbotController.java#L56) | 관리자 |
+
+서비스 계층에서 담당 지점이나 차량 등록 관계를 추가로 검사하는 경로가 있습니다.
+
+</details>
+
+<a name="architecture"></a>
+
+## 🧱 시스템 아키텍처
+
+<div align="center">
+  <a href="https://github.com/user-attachments/assets/5500fd37-c4bc-4cbc-9a8f-2ec1271559ad">
+    <img width="1364" height="888" alt="CHAGOK 아키텍처 · 편집용" src="https://github.com/user-attachments/assets/16bc95b4-ed4b-454c-b3ec-0ea4bdc270e4"
+         alt="차곡 시스템 아키텍처"
+         width="100%">
+  </a>
+</div>
+
+<br>
+
+| 구성 요소 | 주요 역할 |
+|---|---|
+| **React · AWS S3** | 관리자 대시보드, 실시간 주차 관제 및 운영 관리 |
+| **Flutter** | 빈자리 조회, 내 차 찾기, 주차 요금 및 푸시 알림 |
+| **Spring Boot · AWS EC2** | JWT 인증, 권한 제어, 입출차 기록 및 주차 업무 처리 |
+| **Python · FastAPI** | 차량·번호판·주차면 인식, AI 챗봇 및 주간 보고서 생성 |
+| **AWS RDS · PostgreSQL** | 회원, 차량, 주차 기록 및 서비스 데이터 관리 |
+| **pgvector** | 내부 규정 임베딩 벡터 저장 및 유사도 검색 |
+| **AWS S3** | 파일 업로드 및 스토리지 관리 |
+| **Firebase Cloud Messaging** | 모바일 기기 푸시 알림 전송 |
+| **Gemini** | RAG 기반 챗봇 답변 및 주간 보고서 생성 지원 |
+
+
+<a name="data"></a>
+
+## 🗄️ 데이터베이스
+
+PostgreSQL을 기반으로 회원·차량·주차장·입출차·결제 데이터를 관리하며,
+pgvector를 활용하여 AI 챗봇의 내부 규정 검색을 지원합니다.
+
+`resources/sql`의 `wook`은 주차 분석·관리, `nagagi`는 정산·최종 출차 기능의 접두사입니다.
+초기 스키마, 기능별 마이그레이션, 오류 보정, 특정 계정 검증 파일이 함께 있으므로
+[SQL 파일별 용도와 DB 적용 안내](src/main/resources/sql/README.md)를 확인합니다.
+현재 기본 설정에서는 SQL 자동 초기화가 꺼져 있으며, 9개 SQL을 전부 실행할 필요는 없습니다.
+
+
+
+<div align="center">
+  <a href="https://github.com/user-attachments/assets/493228ff-60bf-4368-8d66-571c40673ded">
+    <img width="1072" height="655" alt="chagok_erd_24_tables 1" src="https://github.com/user-attachments/assets/51f67a2c-a31d-46c5-af38-9d2722ee726d"
+         alt="차곡 데이터베이스 ERD"
+         width="100%">
+  </a>
+</div>
+
+<br>
+
+### 주요 테이블 구성
+
+| 도메인 | 테이블 | 주요 역할 |
+|---|---|---|
+| 👤 회원 및 관리자 | `member` `admin` | 회원 정보 및 관리자 계정 관리 |
+| 🏢 주차장 시설 | `branch` `parking_floor` `parking_zone` `parking_seat` | 지점·층·구역·주차면 계층 구조 및 점유 상태 관리 |
+| 🚗 차량 관리 | `vehicle` `register` | 차량 정보 및 회원별 차량 등록 이력 관리 |
+| 📋 입출차 관리 | `parking_record` | 차량 입출차 시각, 주차 위치 및 처리 상태 관리 |
+| 💳 요금 및 결제 | `fee_policy` `payment` | 지점별 요금 정책 및 결제 내역 관리 |
+| 🔔 알림 관리 | `notification` `push_installation` | 관리자 알림 및 모바일 푸시 기기 관리 |
+
+### 데이터베이스 설계 특징
+
+- **주차장 계층 구조** — 지점 → 층 → 구역 → 주차면으로 구성하여 지점별 시설과 점유 현황을 관리합니다.
+- **회원·차량 관계 분리** — `register` 중간 테이블을 통해 회원과 차량의 다대다 관계 및 등록 상태를 관리합니다.
+- **주차 기록 분리** — 차량의 현재 주차 위치와 방문별 입출차 기록을 구분하여 관리합니다.
+- **요금 정책 분리** — 지점별 무료 시간, 단위 요금, 일 최대 요금을 별도 정책으로 관리합니다.
+
+<details>
+<summary><b>🤖 AI 챗봇 및 벡터 데이터베이스</b></summary>
+
+<br>
+
+| 테이블 | 주요 역할 |
+|---|---|
+| `rag_chunks` | 내부 운영 규정 원문 조각 및 임베딩 벡터 저장 |
+| `report_rules` | AI 주간 보고서 생성에 필요한 근거 문서 저장 |
+| `checkpoints` | LangGraph 대화 및 실행 상태 저장 |
+| `checkpoint_blobs` | 체크포인트의 채널별 데이터 저장 |
+| `checkpoint_writes` | 그래프 실행 과정의 중간 쓰기 데이터 저장 |
+| `checkpoint_migrations` | 체크포인트 테이블의 스키마 변경 이력 관리 |
+
+pgvector를 활용한 코사인 유사도 검색으로 질문과 관련된
+내부 규정을 검색하며, LangGraph의 PostgresSaver를 통해
+대화 상태를 저장하고 복원합니다.
+
+</details>
 
 
 <a name="features"></a>
@@ -300,141 +435,6 @@ sequenceDiagram
 
 선착순 대기열에서 다음 요청을 꺼낼 때 발급 수와 처리 중인 예약 수를 더해 총수량과 비교합니다. 이 검사와 예약을 같은 잠금 안에서 처리합니다. 메모리 기반이므로 서버 재시작과 여러 서버 간 재고 보장은 별도 과제입니다.
 
-
-<a name="architecture"></a>
-
-## 🧱 시스템 아키텍처
-
-<div align="center">
-  <a href="https://github.com/user-attachments/assets/5500fd37-c4bc-4cbc-9a8f-2ec1271559ad">
-    <img width="1364" height="888" alt="CHAGOK 아키텍처 · 편집용" src="https://github.com/user-attachments/assets/16bc95b4-ed4b-454c-b3ec-0ea4bdc270e4"
-         alt="차곡 시스템 아키텍처"
-         width="100%">
-  </a>
-</div>
-
-<br>
-
-| 구성 요소 | 주요 역할 |
-|---|---|
-| **React · AWS S3** | 관리자 대시보드, 실시간 주차 관제 및 운영 관리 |
-| **Flutter** | 빈자리 조회, 내 차 찾기, 주차 요금 및 푸시 알림 |
-| **Spring Boot · AWS EC2** | JWT 인증, 권한 제어, 입출차 기록 및 주차 업무 처리 |
-| **Python · FastAPI** | 차량·번호판·주차면 인식, AI 챗봇 및 주간 보고서 생성 |
-| **AWS RDS · PostgreSQL** | 회원, 차량, 주차 기록 및 서비스 데이터 관리 |
-| **pgvector** | 내부 규정 임베딩 벡터 저장 및 유사도 검색 |
-| **AWS S3** | 파일 업로드 및 스토리지 관리 |
-| **Firebase Cloud Messaging** | 모바일 기기 푸시 알림 전송 |
-| **Gemini** | RAG 기반 챗봇 답변 및 주간 보고서 생성 지원 |
-
-
-<a name="data"></a>
-
-## 🗄️ 데이터베이스
-
-PostgreSQL을 기반으로 회원·차량·주차장·입출차·결제 데이터를 관리하며,
-pgvector를 활용하여 AI 챗봇의 내부 규정 검색을 지원합니다.
-
-`resources/sql`의 `wook`은 주차 분석·관리, `nagagi`는 정산·최종 출차 기능의 접두사입니다.
-초기 스키마, 기능별 마이그레이션, 오류 보정, 특정 계정 검증 파일이 함께 있으므로
-[SQL 파일별 용도와 DB 적용 안내](src/main/resources/sql/README.md)를 확인합니다.
-현재 기본 설정에서는 SQL 자동 초기화가 꺼져 있으며, 9개 SQL을 전부 실행할 필요는 없습니다.
-
-
-
-<div align="center">
-  <a href="https://github.com/user-attachments/assets/493228ff-60bf-4368-8d66-571c40673ded">
-    <img width="1072" height="655" alt="chagok_erd_24_tables 1" src="https://github.com/user-attachments/assets/51f67a2c-a31d-46c5-af38-9d2722ee726d"
-         alt="차곡 데이터베이스 ERD"
-         width="100%">
-  </a>
-</div>
-
-<br>
-
-### 주요 테이블 구성
-
-| 도메인 | 테이블 | 주요 역할 |
-|---|---|---|
-| 👤 회원 및 관리자 | `member` `admin` | 회원 정보 및 관리자 계정 관리 |
-| 🏢 주차장 시설 | `branch` `parking_floor` `parking_zone` `parking_seat` | 지점·층·구역·주차면 계층 구조 및 점유 상태 관리 |
-| 🚗 차량 관리 | `vehicle` `register` | 차량 정보 및 회원별 차량 등록 이력 관리 |
-| 📋 입출차 관리 | `parking_record` | 차량 입출차 시각, 주차 위치 및 처리 상태 관리 |
-| 💳 요금 및 결제 | `fee_policy` `payment` | 지점별 요금 정책 및 결제 내역 관리 |
-| 🔔 알림 관리 | `notification` `push_installation` | 관리자 알림 및 모바일 푸시 기기 관리 |
-
-### 데이터베이스 설계 특징
-
-- **주차장 계층 구조** — 지점 → 층 → 구역 → 주차면으로 구성하여 지점별 시설과 점유 현황을 관리합니다.
-- **회원·차량 관계 분리** — `register` 중간 테이블을 통해 회원과 차량의 다대다 관계 및 등록 상태를 관리합니다.
-- **주차 기록 분리** — 차량의 현재 주차 위치와 방문별 입출차 기록을 구분하여 관리합니다.
-- **요금 정책 분리** — 지점별 무료 시간, 단위 요금, 일 최대 요금을 별도 정책으로 관리합니다.
-
-<details>
-<summary><b>🤖 AI 챗봇 및 벡터 데이터베이스</b></summary>
-
-<br>
-
-| 테이블 | 주요 역할 |
-|---|---|
-| `rag_chunks` | 내부 운영 규정 원문 조각 및 임베딩 벡터 저장 |
-| `report_rules` | AI 주간 보고서 생성에 필요한 근거 문서 저장 |
-| `checkpoints` | LangGraph 대화 및 실행 상태 저장 |
-| `checkpoint_blobs` | 체크포인트의 채널별 데이터 저장 |
-| `checkpoint_writes` | 그래프 실행 과정의 중간 쓰기 데이터 저장 |
-| `checkpoint_migrations` | 체크포인트 테이블의 스키마 변경 이력 관리 |
-
-pgvector를 활용한 코사인 유사도 검색으로 질문과 관련된
-내부 규정을 검색하며, LangGraph의 PostgresSaver를 통해
-대화 상태를 저장하고 복원합니다.
-
-</details>
-
-
-<a name="stack"></a>
-
-## 🧰 기술 스택
-
-| 분야 | 사용 기술 | 적용 범위 |
-|---|---|---|
-| 백엔드 | ![Java 21](https://img.shields.io/badge/Java_21-37314D?style=flat-square) ![Spring Boot 4.2.0](https://img.shields.io/badge/Spring_Boot_4.2.0-37314D?style=flat-square) ![JPA](https://img.shields.io/badge/JPA-37314D?style=flat-square) | 업무 검증과 트랜잭션 |
-| 인증 | ![Spring Security](https://img.shields.io/badge/Spring_Security-37314D?style=flat-square) ![BCrypt](https://img.shields.io/badge/BCrypt-37314D?style=flat-square) ![JWT](https://img.shields.io/badge/JWT-37314D?style=flat-square) | 관리자 쿠키와 회원 토큰 검증 |
-| 관리자 웹 | ![React 19](https://img.shields.io/badge/React_19-2253A1?style=flat-square) ![Vite](https://img.shields.io/badge/Vite-2253A1?style=flat-square) ![Axios](https://img.shields.io/badge/Axios-2253A1?style=flat-square) | 현황 조회와 SSE 연결 관리 |
-| 회원 앱 | ![Flutter](https://img.shields.io/badge/Flutter-AB490F?style=flat-square) ![Dart](https://img.shields.io/badge/Dart-AB490F?style=flat-square) | 차량 위치·요금·이벤트 상태 표시 |
-| 영상 | ![FastAPI](https://img.shields.io/badge/FastAPI-514584?style=flat-square) ![YOLO26](https://img.shields.io/badge/YOLO26-514584?style=flat-square) ![OpenCV](https://img.shields.io/badge/OpenCV-514584?style=flat-square) ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-514584?style=flat-square) | 사진 분석과 CPU 추론, 영상 추적 |
-| 챗봇 | ![Gemini](https://img.shields.io/badge/Gemini-514584?style=flat-square) ![LangGraph](https://img.shields.io/badge/LangGraph-514584?style=flat-square) ![pgvector](https://img.shields.io/badge/pgvector-514584?style=flat-square) | 규정 검색과 역할별 도구 호출 |
-| 저장 | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-38536F?style=flat-square) ![PostgresSaver](https://img.shields.io/badge/PostgresSaver-38536F?style=flat-square) | 업무 기록과 대화 상태 보관 |
-| 운영 | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-444D5C?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-444D5C?style=flat-square) ![AWS](https://img.shields.io/badge/AWS-444D5C?style=flat-square) | 자동 검사와 AWS 배포 |
-
-
-<a name="repositories"></a>
-
-## 📂 저장소와 API
-
-| 저장소 | 주요 진입점과 역할 |
-|---|---|
-| [chagok_java](https://github.com/limjunhee/chagok_java) | `src/main/java/com/example/chagok` · 인증, 업무 API, AI 중계 |
-| [main_project_react](https://github.com/jaeui777/main_project_react) | `src` · 관리자 화면과 알림 구독 |
-| [chagok_flutter](https://github.com/ericj706/chagok_flutter) | `lib/ui` · 회원 화면, `lib/state` · 앱 상태 |
-| [main_project_python](https://github.com/jaeui777/main_project_python) | `AppStart.py` · FastAPI 실행, `Service` · 분석과 챗봇 |
-| [chagok_deploy](https://github.com/ericj706/chagok_deploy) | `scripts/aws_deploy.py` · 배포 자동화, `infra` · 검사 환경 |
-
-<details>
-<summary>대표 Spring API와 컨트롤러 코드</summary>
-
-| 메서드 | 경로 | 처리 내용 | 인증 필터 |
-|---|---|---|---|
-| POST | `/api/plate/entry` | [입차 영상 저장 처리](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/Parking_record/controller/ParkingRecordController.java#L77) | 관리자 |
-| POST | `/api/plate/exit` | [출차 영상 정산](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/Parking_record/controller/ParkingRecordController.java#L84) | 관리자 |
-| POST | `/parking/seats/recognized` | [인식 면 등록](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/parking_seat/controller/SeatController.java#L39) | 로그인 |
-| GET | `/get_dashboard` | [지점 집계](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/dashboard/controller/DashboardController.java#L24) | 로그인 |
-| GET | `/subscribe_notification` | [SSE 구독](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/notification/controller/NotificationController.java#L29) | 로그인 |
-| POST | `/chatbot/user` | [질문](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/chatbot/controller/MemberChatbotController.java#L32) | 회원 |
-| POST | `/chatbot/admin/confirm` | [작업 승인](https://github.com/limjunhee/chagok_java/blob/8297e2db9da47664954db2ccb1f529509168ab7a/src/main/java/com/example/chagok/chatbot/controller/ChatbotController.java#L56) | 관리자 |
-
-서비스 계층에서 담당 지점이나 차량 등록 관계를 추가로 검사하는 경로가 있습니다.
-
-</details>
 
 <a name="team"></a>
 
