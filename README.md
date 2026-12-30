@@ -189,7 +189,7 @@
 ## 🧱 시스템 아키텍처
 
 <div align="center">
-  <a href="https://github.com/user-attachments/assets/5500fd37-c4bc-4cbc-9a8f-2ec1271559ad">
+  <a href="https://github.com/user-attachments/assets/16bc95b4-ed4b-454c-b3ec-0ea4bdc270e4">
     <img width="1364" height="888" alt="CHAGOK 아키텍처 · 편집용" src="https://github.com/user-attachments/assets/16bc95b4-ed4b-454c-b3ec-0ea4bdc270e4"
          alt="차곡 시스템 아키텍처"
          width="100%">
@@ -226,7 +226,7 @@ pgvector를 활용하여 AI 챗봇의 내부 규정 검색을 지원합니다.
 
 
 <div align="center">
-  <a href="https://github.com/user-attachments/assets/493228ff-60bf-4368-8d66-571c40673ded">
+  <a href="https://github.com/user-attachments/assets/51f67a2c-a31d-46c5-af38-9d2722ee726d">
     <img width="1072" height="655" alt="chagok_erd_24_tables 1" src="https://github.com/user-attachments/assets/51f67a2c-a31d-46c5-af38-9d2722ee726d"
          alt="차곡 데이터베이스 ERD"
          width="100%">
