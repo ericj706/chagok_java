@@ -43,8 +43,6 @@
 
 <a name="overview"></a>
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
-
 <a name="screens"></a>
 
 ## 📸 서비스 주요 화면
@@ -140,7 +138,6 @@
   </tr>
 </table>
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="features"></a>
 
@@ -170,7 +167,6 @@ flowchart TB
 | 정산 | 지점별 요금 정책을 적용하고, 사전 정산 후 더 머문 경우 출차 시 차액을 계산합니다. |
 | 운영 지원 | 챗봇에서 규정과 현황을 조회하고, 주간 보고서에서 전주 같은 기간과 비교합니다. |
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="journey"></a>
 
@@ -196,7 +192,6 @@ flowchart TD
 > [!IMPORTANT]
 > `NEEDS_CHECK`는 관리자가 살펴볼 기록입니다. 사진 한 장에서 주차선을 넘은 차량을 찾아도 정차 시간은 알 수 없어 위반 후보로만 표시합니다.
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="engineering"></a>
 
@@ -305,7 +300,6 @@ sequenceDiagram
 
 선착순 대기열에서 다음 요청을 꺼낼 때 발급 수와 처리 중인 예약 수를 더해 총수량과 비교합니다. 이 검사와 예약을 같은 잠금 안에서 처리합니다. 메모리 기반이므로 서버 재시작과 여러 서버 간 재고 보장은 별도 과제입니다.
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="architecture"></a>
 
@@ -333,7 +327,6 @@ sequenceDiagram
 | **Firebase Cloud Messaging** | 모바일 기기 푸시 알림 전송 |
 | **Gemini** | RAG 기반 챗봇 답변 및 주간 보고서 생성 지원 |
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="data"></a>
 
@@ -397,7 +390,6 @@ pgvector를 활용한 코사인 유사도 검색으로 질문과 관련된
 
 </details>
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="stack"></a>
 
@@ -414,7 +406,6 @@ pgvector를 활용한 코사인 유사도 검색으로 질문과 관련된
 | 저장 | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-38536F?style=flat-square) ![PostgresSaver](https://img.shields.io/badge/PostgresSaver-38536F?style=flat-square) | 업무 기록과 대화 상태 보관 |
 | 운영 | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-444D5C?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-444D5C?style=flat-square) ![AWS](https://img.shields.io/badge/AWS-444D5C?style=flat-square) | 자동 검사와 AWS 배포 |
 
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="repositories"></a>
 
@@ -444,8 +435,6 @@ pgvector를 활용한 코사인 유사도 검색으로 질문과 관련된
 서비스 계층에서 담당 지점이나 차량 등록 관계를 추가로 검사하는 경로가 있습니다.
 
 </details>
-
-<p align="right"><a href="#top">⬆ 맨 위로</a></p>
 
 <a name="team"></a>
 
