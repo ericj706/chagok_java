@@ -139,12 +139,12 @@
       등록 차량의 주차 요금과 멤버십 정보를 확인하고 사전 정산합니다.
     </td>
     <td width="25%" align="center" valign="top">
-      <h3>마이페이지</h3>
-      <img src="https://github.com/user-attachments/assets/77ad86da-d497-4a11-92e9-d8726812aea7"
-           alt="마이페이지"
+      <h3>AI 챗봇</h3>
+      <img width="476" height="778" alt="스크린샷 2026-12-30 120641" src="https://github.com/user-attachments/assets/4be55005-7aed-4b75-911b-27f7f5280b83"
+           alt="챗봇"
            width="100%">
       <br><br>
-      회원 정보와 멤버십 등급을 확인하고 등록 차량을 관리합니다.
+      주차장 정책 및 규정, 현황에 대한 내용을 바탕으로 답변을 전달해주는 AI 챗봇입니다.
     </td>
     <td width="25%" align="center" valign="top">
       <h3>쿠폰 이벤트</h3>
