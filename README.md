@@ -313,7 +313,7 @@ sequenceDiagram
 
 <div align="center">
   <a href="https://github.com/user-attachments/assets/5500fd37-c4bc-4cbc-9a8f-2ec1271559ad">
-    <img width="1072" height="655" alt="chagok_erd_24_tables 1" src="https://github.com/user-attachments/assets/3b00e41b-20a1-466d-a06a-4e57136d9930"
+    <img width="1072" height="655" alt="chagok_erd_24_tables 1" src="https://github.com/user-attachments/assets/e02d2800-5774-4b30-a187-546aae66f1b2"
          alt="차곡 시스템 아키텍처"
          width="100%">
   </a>
